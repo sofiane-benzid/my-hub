@@ -4,7 +4,7 @@ function renderWeek(data) {
   const week = data.week;
   const names = topicNames(data);
   const hidden = new Set(store.get("hiddenTopics", []));
-  const all = week.stories.filter(notMuted()).filter((i) => !hidden.has(i.topic));
+  const all = weekStories(data).filter((i) => !hidden.has(i.topic));
   const top = varied(all, 9, 2);
   const trends = week.trends.filter((t) => t.items.length);
 

@@ -5,11 +5,11 @@ DAYS = 7
 
 
 def update_archive(archive, items, trends, sources, now):
-    """Adds this run to the archive: stories several outlets ran, meme explainers, popular
-    Hacker News posts, and trends."""
+    """Adds this run to the archive: stories several outlets ran, meme explainers, stories
+    that fit the taste in config.json, and trends."""
     import collect
 
-    keep = [i for i in items if i["coverage"] > 1 or i["source"] in ("Know Your Meme", "Hacker News")]
+    keep = [i for i in items if i["coverage"] > 1 or i["source"] == "Know Your Meme" or i.get("boost", 1) >= 1.5]
     kept = collect.merge(archive.get("items", []), [dict(i) for i in keep], sources, now, DAYS)
     collect.group_stories(kept)
 
@@ -28,6 +28,8 @@ def update_archive(archive, items, trends, sources, now):
 
 
 def rank_week(archive, topics, now):
+    from collect import outlet_of
+
     groups = {}
     for i in archive["items"]:
         groups.setdefault(i["story"], []).append(i)
@@ -35,11 +37,12 @@ def rank_week(archive, topics, now):
     for reports in groups.values():
         reports.sort(key=lambda i: i["published"], reverse=True)
         best = next((i for i in reports if i["image"] and i["summary"]), reports[0])
-        outlets = len({i["source"] for i in reports})
+        outlets = len({outlet_of(i) for i in reports})
         days = len({i["published"][:10] for i in reports})
         stories.append({**best, "images": [i["image"] for i in reports if i["image"]],
                         "coverage": outlets, "days": days,
-                        "hot": outlets * 2 + days * 1.5 + len(reports) * 0.5})
+                        "hot": round((outlets * 2 + days * 1.5 + len(reports) * 0.5)
+                                     * max(i.get("boost", 1) for i in reports) ** 0.5, 3)})
     stories.sort(key=lambda s: (s["hot"], s["published"]), reverse=True)
     chosen = {s["id"]: s for s in stories[:20]}
     for t in topics:

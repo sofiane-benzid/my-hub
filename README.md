@@ -16,6 +16,14 @@ Edit `config.json` and push. Any site with an RSS feed works:
 
 Topic order, hidden topics, muted words and subreddits can also be changed with **Customize** on the page. Those are saved per browser.
 
+## Teach it your taste
+
+**On the page:** press **More** or **Less** on any story. Similar ones move up or down in that browser.
+
+**For everyone who opens the page:** edit `taste` in `config.json`. Stories matching `more` rank higher and `less` rank lower
+(`*` stands for any ending). `subject_words` files stories by what they are about, whichever site they came from, and a
+source's `weight` below 1 ranks it lower. **Customize > Copy my taste** gives you a summary to work from.
+
 ## AI-written summaries (optional)
 
 Add a repository secret named `ANTHROPIC_API_KEY` (Settings > Secrets and variables > Actions).
@@ -23,6 +31,7 @@ The model and how often it writes are under `ai` in `config.json`. Without a key
 
 ## Limits
 
+- **TikTok and Instagram** don't allow collecting reels, so the page follows news coverage of what is going viral there.
 - **Reddit** ended its public feeds in November 2026, so subreddits are links to their live top posts.
 - **X** charges to read posts, so the page shows trending topics (from trends24.in) that open the X search.
 

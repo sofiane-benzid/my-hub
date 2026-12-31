@@ -16,7 +16,7 @@ const SORTS = {
 
 function matches() {
   // Saved stories stay available after they drop out of the feed.
-  const pool = state.show === "saved" ? [...saved.values()] : data.items.filter(notMuted());
+  const pool = state.show === "saved" ? [...saved.values()] : personalize(data.items.filter(notMuted()));
   const since = Number(state.age) ? new Date(Date.now() - state.age * 3600e3) : null;
   const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
   return pool.filter((i) =>
@@ -24,7 +24,7 @@ function matches() {
     (!state.sources.length || state.sources.includes(i.source)) &&
     (!since || new Date(i.published) >= since) &&
     (state.show !== "unread" || !read.has(i.id)) &&
-    terms.every((t) => `${i.title} ${i.summary} ${i.source}`.toLowerCase().includes(t))
+    terms.every((t) => `${i.title} ${i.summary} ${i.source} ${outlet(i)}`.toLowerCase().includes(t))
   ).sort(SORTS[state.sort] || SORTS.hot);
 }
 
@@ -41,8 +41,8 @@ function row(i) {
   return el("li", {}, el("div", { className: "body" }, storyLink(i),
     i.summary ? el("p", { className: "blurb", dir: "auto" }, i.summary) : "",
     el("p", { className: "meta" }, el("span", { className: "tag t-" + i.topic }, names[i.topic] || i.topic),
-      `${i.source} · ${ago(i.published)}`,
-      i.coverage > 1 ? el("span", { className: "cover" }, ` · ${i.coverage} outlets`) : "", save)), picture(i, "thumb"));
+      `${outlet(i)} · ${ago(i.published)}`,
+      i.coverage > 1 ? el("span", { className: "cover" }, ` · ${i.coverage} outlets`) : "", videoLink(i), save, voteButtons(i))), picture(i, "thumb"));
 }
 
 function chips(box, options, key) {

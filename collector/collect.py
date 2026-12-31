@@ -7,6 +7,7 @@ import math
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -33,7 +34,18 @@ STOP = set(
 )
 
 
+google_news = threading.Lock()
+
+
 def fetch(url, timeout=25):
+    if url.startswith("https://news.google.com/"):  # it refuses quick bursts, so take turns
+        with google_news:
+            time.sleep(2)
+            return download(url, timeout)
+    return download(url, timeout)
+
+
+def download(url, timeout):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as res:
         body = res.read(MAX_BYTES + 1)
@@ -88,9 +100,11 @@ def parse_feed(body, source, now):
         elif source["name"].startswith("Google News"):
             # Its titles end in " - Outlet" and its blurb is only a list of links.
             title, summary = title.rsplit(" - ", 1)[0], ""
+        outlet = clean(e.get("source", {}).get("title"), 60) if source["name"].startswith("Google News") else ""
         stamp = e.get("published_parsed") or e.get("updated_parsed")
         when = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc) if stamp else now
         items.append({
+            **({"outlet": outlet} if outlet else {}),
             "id": hashlib.sha1(url.encode()).hexdigest()[:12],
             "title": title, "url": url, "source": source["name"], "topic": source["topic"],
             "published": min(when, now).isoformat(timespec="seconds"),
@@ -170,14 +184,47 @@ def group_stories(items, threshold=0.42):
         placed.append((item["id"], when, item["story"]))
 
 
+def word_pattern(words, flags=0):
+    """Whole-word match for any of the words; * stands for any ending."""
+    parts = [re.escape(w).replace(r"\*", r"\w*") for w in words]
+    return re.compile(r"(?<!\w)(?:" + "|".join(parts) + r")(?!\w)", flags)
+
+
+def tune(items, cfg):
+    """Files stories by what they are about, and boosts or lowers them to match config.json's taste."""
+    subjects = [(t, word_pattern(w)) for t, w in cfg["subject_words"].items()]
+    weights = {s["name"]: s.get("weight", 1) for s in cfg["sources"]}
+    rules = [(factor, word_pattern(r["words"], re.I), word_pattern(r["needs"]) if "needs" in r else None)
+             for factor, kind in ((1.5, "more"), (0.4, "less")) for r in cfg["taste"][kind]]
+    for i in items:
+        for topic, pattern in subjects:
+            if i["topic"] != "algeria" and pattern.search(i["title"]):
+                i["topic"] = topic
+        text = i["title"] + " " + i["summary"]
+        boost = weights.get(i["source"], 1)
+        for factor, words, needs in rules:
+            if words.search(text) and (needs is None or needs.search(text)):
+                boost *= factor
+        i["boost"] = round(min(max(boost, 0.1), 2.25), 3)
+
+
+FAMILIES = ("BBC", "The Guardian", "Rolling Stone", "NPR", "Sky ", "TechCrunch", "STAT", "Dexerto", "IGN")
+
+
+def outlet_of(item):
+    """The publisher, so two sections of one outlet don't count as two outlets."""
+    name = item.get("outlet") or item["source"]
+    return next((f for f in FAMILIES if name.startswith(f)), name).lower().removesuffix(".com")
+
+
 def score_items(items, now):
     outlets = {}
     for i in items:
-        outlets.setdefault(i["story"], set()).add(i["source"])
+        outlets.setdefault(i["story"], set()).add(outlet_of(i))
     for i in items:
         age = max((now - datetime.fromisoformat(i["published"])).total_seconds() / 3600, 0)
         i["coverage"] = len(outlets[i["story"]])
-        i["hot"] = round((1 + 1.6 * (i["coverage"] - 1)) / (1 + age / 10) ** 1.2, 4)
+        i["hot"] = round((1 + 1.6 * (i["coverage"] - 1)) / (1 + age / 10) ** 1.2 * i.get("boost", 1), 4)
 
 
 def merge(old, fresh, sources, now, keep_days):
@@ -268,7 +315,7 @@ def main():
     status, fresh, trends = [], [], []
 
     def feed_job(s):
-        return parse_feed(fetch(s["url"]), s, now)[: cfg["max_per_source"]]
+        return parse_feed(fetch(s["url"]), s, now)[: s.get("max", cfg["max_per_source"])]
 
     jobs = [(s["name"], None, lambda s=s: feed_job(s)) for s in cfg["sources"]]
     jobs += [
@@ -296,14 +343,23 @@ def main():
     if not fresh:
         sys.exit("Every news feed failed; keeping the site as it was.")
 
+    skip = word_pattern(cfg["skip_titles_with"], re.I)
+    fresh = [i for i in fresh if not skip.search(i["title"]) and i["title"].count("#") < 3
+             and i.get("outlet") not in cfg["skip_outlets"]]
+    # Feeds often reach back further than the main page does; the week page uses all of it.
+    recent = merge([], [dict(i) for i in fresh], cfg["sources"], now, 7)
+    tune(recent, cfg)
+    group_stories(recent)
+    score_items(recent, now)
     items = merge(old.get("items", []), fresh, cfg["sources"], now, cfg["keep_days"])
-    items = [i for i in items if not any(w in i["title"].lower() for w in cfg["skip_titles_with"])]
+    tune(items, cfg)
     group_stories(items)
     score_items(items, now)
     add_missing_images(items, cfg["topics"])
     from briefing import get_briefing
     from week import rank_week, update_archive
-    archive = update_archive(archive, items, trends, cfg["sources"], now)
+    archive = update_archive(archive, recent, trends, cfg["sources"], now)
+    tune(archive["items"], cfg)
     week = rank_week(archive, cfg["topics"], now)
     data = {
         "generated": now.isoformat(timespec="seconds"), "topics": cfg["topics"],

@@ -63,7 +63,7 @@ class CollectTests(unittest.TestCase):
                 {"title": "A & B", "note": "27K posts", "url": "https://x.com/search?q=A%20%26%20B"}])
 
     def test_briefing_reuse_and_failure(self):
-        cfg = {"ai": {"hours_between_briefings": 6}, "topics": []}
+        cfg = {"ai": {"hours_between_briefings": 6}, "topics": [], "taste": {"more": []}}
         recent = {"written": (NOW - timedelta(hours=1)).isoformat()}
         due = {"written": (NOW - timedelta(hours=7)).isoformat()}
         with mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test"}), \
@@ -112,6 +112,25 @@ class CollectTests(unittest.TestCase):
                 mock.patch.object(collect, "fetch", side_effect=OSError):
             with self.assertRaises(SystemExit):
                 collect.previous("archive.json")
+
+    def test_tune_files_by_subject_and_applies_taste(self):
+        cfg = {"subject_words": {"ai": ["AI", "OpenAI"]}, "sources": [{"name": "B", "weight": 0.5}],
+               "taste": {"more": [{"needs": ["AI"], "words": ["fake*"]}], "less": [{"words": ["ranked"]}]}}
+        items = [item("AI caught faking data"), item("I said this with aim"), item("OpenAI ships", "B"),
+                 item("Every Zelda, ranked"), item("A fake Zelda")]
+        collect.tune(items, cfg)
+        self.assertEqual([(i["topic"], i["boost"]) for i in items],
+                         [("ai", 1.0), ("games", 1), ("ai", 0.5), ("games", 0.4), ("games", 1)])
+        items[0]["title"] = "AI fakes data"
+        collect.tune(items[:1], cfg)
+        self.assertEqual(items[0]["boost"], 1.5)
+
+    def test_sections_of_one_outlet_count_once(self):
+        items = [item("Nintendo delays Zelda remake to spring", "BBC World"),
+                 item("Nintendo delays Zelda remake to spring", "BBC Business")]
+        collect.group_stories(items)
+        collect.score_items(items, NOW)
+        self.assertEqual(items[0]["coverage"], 1)
 
 
 if __name__ == "__main__":

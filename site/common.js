@@ -34,6 +34,68 @@ function toggleSaved(item) {
   return saved.has(item.id);
 }
 
+// What you marked More or Less, newest last.
+const taste = new Map(store.get("taste", []).map((t) => [t.id, t]));
+function rate(item, vote) {
+  const same = taste.get(item.id)?.vote === vote;
+  taste.delete(item.id);
+  if (!same) {
+    taste.set(item.id, { id: item.id, vote, title: item.title, source: item.source,
+      outlet: outlet(item), topic: item.topic, story: item.story });
+  }
+  store.set("taste", [...taste.values()].slice(-500));
+}
+const outlet = (i) => i.outlet || i.source;
+const FILLER = new Set(("about after again against been before being could does from have into just like make more most " +
+  "over says said than that their them then there these they this those what when where which while will with would year your").split(" "));
+const keywords = (title) => new Set(title.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter((w) => !FILLER.has(w)) || []);
+
+// Adjusts how hot each story is using your votes: its topic, its source and the words it shares with them.
+function personalize(items) {
+  if (!taste.size) return items;
+  const sums = { topic: {}, source: {}, word: {} };
+  const add = (kind, key, vote) => { sums[kind][key] = (sums[kind][key] || 0) + vote; };
+  for (const t of taste.values()) {
+    add("topic", t.topic, t.vote);
+    add("source", t.source, t.vote);
+    for (const w of keywords(t.title)) add("word", w, t.vote);
+  }
+  const soft = (n, most) => most * Math.tanh((n || 0) / 4);
+  return items.map((i) => {
+    let words = 0;
+    for (const w of keywords(i.title)) words += sums.word[w] || 0;
+    const lean = soft(sums.topic[i.topic], 0.6) + soft(sums.source[i.source], 0.6) + soft(words * 1.5, 1.2);
+    return { ...i, hot: i.hot * 2 ** lean };
+  });
+}
+const disliked = () => {
+  const stories = new Set([...taste.values()].filter((t) => t.vote < 0).map((t) => t.story));
+  return (i) => !stories.has(i.story) && taste.get(i.id)?.vote !== -1;
+};
+function voteButtons(item) {
+  const make = (vote, text) => {
+    const b = el("button", { type: "button", className: "vote", "aria-label": `${text} like this: ${item.title}` }, text);
+    b.addEventListener("click", () => { rate(item, vote); paint(); });
+    return b;
+  };
+  const more = make(1, "More"), less = make(-1, "Less");
+  const box = el("span", { className: "votes" }, more, less);
+  const paint = () => {
+    const vote = taste.get(item.id)?.vote;
+    more.setAttribute("aria-pressed", vote === 1);
+    less.setAttribute("aria-pressed", vote === -1);
+    box.closest("li")?.classList.toggle("nope", vote === -1);
+  };
+  paint();
+  return box;
+}
+// Reels can't be collected, so this opens TikTok's own search for the story.
+function videoLink(item) {
+  if (item.topic !== "viral") return "";
+  const about = item.title.replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter(Boolean).slice(0, 7).join(" ");
+  return outLink("https://www.tiktok.com/search?q=" + encodeURIComponent(about), "Find on TikTok", { className: "videos" });
+}
+
 function ago(iso) {
   const min = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
   if (min < 1) return "just now";
@@ -81,15 +143,18 @@ function stories(items) {
 }
 function meta(i) {
   const others = i.coverage - 1;
-  return el("p", { className: "meta" }, `${i.source} · ${ago(i.published)}`,
-    others ? el("span", { className: "cover" }, ` · +${others} more outlet${others > 1 ? "s" : ""}`) : "");
+  return el("p", { className: "meta" }, `${outlet(i)} · ${ago(i.published)}`,
+    others ? el("span", { className: "cover" }, ` · +${others} more outlet${others > 1 ? "s" : ""}`) : "", videoLink(i), voteButtons(i));
 }
 function weekMeta(i) {
   const parts = [];
   if (i.coverage > 1) parts.push(`${i.coverage} outlets`);
   if (i.days > 1) parts.push(`over ${i.days} days`);
-  return el("p", { className: "meta" }, i.source, parts.length ? el("span", { className: "cover" }, " · " + parts.join(" ")) : "");
+  return el("p", { className: "meta" }, outlet(i),
+    parts.length ? el("span", { className: "cover" }, " · " + parts.join(" ")) : "", videoLink(i), voteButtons(i));
 }
+const weekStories = (data) => personalize(data.week.stories.filter(notMuted()).filter(disliked()))
+  .sort((a, b) => b.hot - a.hot);
 const topicNames = (data) => Object.fromEntries(data.topics.map((t) => [t.id, t.name]));
 
 // The top stories in order, with at most `max` from any one topic until those run out.

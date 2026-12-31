@@ -39,7 +39,7 @@ function renderTrends() {
 function render() {
   const { hidden, list } = topicPrefs();
   const visible = (i) => !hidden.has(i.topic);
-  const all = stories(news.items.filter(notMuted()).filter(visible));
+  const all = stories(personalize(news.items.filter(notMuted()).filter(visible).filter(disliked())));
   // Lead with the biggest story several outlets ran in each topic, so one busy topic can't take over.
   // Then fill up to nine with other widely covered stories, and the hottest of the rest if needed.
   const wide = all.filter((i) => i.coverage > 1);
@@ -52,7 +52,7 @@ function render() {
   $("overview").replaceChildren(...(b ? [b.overview] : digest(lead, names, "The biggest story right now", onX)));
   $("top").replaceChildren(...lead.map((i) => card(i, names, meta(i))));
 
-  const week = varied(news.week.stories.filter(notMuted()).filter(visible), 4, 1);
+  const week = varied(weekStories(news).filter(visible), 4, 1);
   $("week").hidden = !week.length;
   $("week-top").replaceChildren(...week.map((i) => card(i, names, weekMeta(i), false)));
   renderTrends();
@@ -75,7 +75,37 @@ function render() {
 
 const words = (text) => [...new Set(text.split(/[,\n]/).map((s) => s.trim()).filter(Boolean))];
 
+function renderTaste() {
+  const votes = [...taste.values()], up = votes.filter((t) => t.vote > 0).length;
+  $("taste-count").textContent = votes.length
+    ? `You marked ${up} More and ${votes.length - up} Less. Similar stories move up or down.`
+    : "Press More or Less on stories. Similar ones move up or down.";
+  $("taste-copy").disabled = $("taste-forget").disabled = !votes.length;
+}
+function tasteText() {
+  const names = topicNames(news);
+  const list = (vote) => [...taste.values()].filter((t) => t.vote === vote)
+    .map((t) => `- ${t.title} (${names[t.topic] || t.topic}, ${t.outlet})`).join("\n") || "- none yet";
+  return `My News Radar taste. Please tune config.json to match.\n\nMore like:\n${list(1)}\n\nLess like:\n${list(-1)}` +
+    `\n\nMuted words: ${store.get("mute", []).join(", ") || "none"}\nHidden topics: ${store.get("hiddenTopics", []).join(", ") || "none"}`;
+}
+$("taste-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(tasteText());
+    $("taste-count").textContent = "Copied. Paste it to Claude to tune what gets collected.";
+  } catch {
+    $("taste-count").textContent = "Your browser blocked copying. Allow clipboard access and try again.";
+  }
+});
+$("taste-forget").addEventListener("click", () => {
+  taste.clear();
+  store.set("taste", []);
+  renderTaste();
+  render();
+});
+
 function renderSettings() {
+  renderTaste();
   const { hidden, list } = topicPrefs();
   const move = (from, to) => {
     const ids = list.map((t) => t.id);

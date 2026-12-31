@@ -14,6 +14,8 @@ week: one paragraph of 4-6 plain sentences on what people kept talking about ove
 topics: one entry per topic given, using its exact id, with a 2-3 sentence summary naming the \
 specific shows, games, people, memes or events, and briefly explaining any that need context.
 
+The reader's taste is listed under "reader_likes"; lead with those when they are in the news.
+
 Use only what the headlines and blurbs say. Do not guess. Be neutral on politics. No hype, no lists. \
 Always write in English, even when headlines are in French or Arabic."""
 
@@ -49,13 +51,13 @@ def get_briefing(cfg, items, week, old, now):
     if old and now - datetime.fromisoformat(old["written"]) < max_age:
         return old
     try:
-        return write_briefing(ai, cfg["topics"], items, week, now)
+        return write_briefing(ai, cfg["topics"], items, week, now, [r["about"] for r in cfg["taste"]["more"]])
     except Exception as e:  # the news still publishes when the briefing fails
         print(f"warning: AI briefing failed: {type(e).__name__}: {e}")
         return old if old and now - datetime.fromisoformat(old["written"]) < timedelta(hours=24) else None
 
 
-def write_briefing(ai, topics, items, week, now):
+def write_briefing(ai, topics, items, week, now, likes=()):
     import anthropic
 
     stories = {t["id"]: top_stories(items, t["id"]) for t in topics}
@@ -66,7 +68,8 @@ def write_briefing(ai, topics, items, week, now):
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
         output_config={"effort": ai["effort"],
                        "format": {"type": "json_schema", "schema": Briefing.model_json_schema()}},
-        messages=[{"role": "user", "content": json.dumps({"today": stories, "past_week": past_week},
+        messages=[{"role": "user", "content": json.dumps({"today": stories, "past_week": past_week,
+                                                               "reader_likes": list(likes)},
                                                               ensure_ascii=False)}],
     )
     if response.stop_reason != "end_turn":

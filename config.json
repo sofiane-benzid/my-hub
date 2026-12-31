@@ -1,14 +1,15 @@
 {
   "keep_days": 4,
-  "skip_titles_with": ["wordle", "answer and hints", "answers and hints", "answer today", "connections hints", "coupon", "promo code"],
+  "skip_titles_with": ["wordle", "answer and hints", "answers and hints", "answer today", "connections hints", "coupon", "promo code", "sophie rain", "viral video link", "leaked video", "tuition teacher", "mms", "full video"],
   "max_per_source": 40,
   "ai": {"model": "claude-opus-5-6", "effort": "low", "hours_between_briefings": 6},
   "topics": [
+    {"id": "viral", "name": "Viral on TikTok & Instagram"},
     {"id": "memes", "name": "Memes & internet"},
     {"id": "culture", "name": "Culture & celebrities"},
+    {"id": "ai", "name": "AI & software"},
     {"id": "politics", "name": "Politics & world"},
     {"id": "algeria", "name": "Algeria"},
-    {"id": "ai", "name": "AI & software"},
     {"id": "tech", "name": "Tech"},
     {"id": "money", "name": "Money & business"},
     {"id": "games", "name": "Games"},
@@ -29,7 +30,26 @@
     {"name": "United States", "country": "US"},
     {"name": "Algeria", "country": "DZ"}
   ],
+  "skip_outlets": ["Steady"],
+  "subject_words": {"ai": ["AI", "A.I.", "OpenAI", "ChatGPT", "Anthropic", "LLM", "LLMs", "deepfake", "deepfakes", "artificial intelligence", "chatbot", "chatbots"]},
+  "taste": {
+    "more": [
+      {"about": "AI scandals, fakes, leaks and exposés: AI doing something that shocks people", "needs": ["AI", "ChatGPT", "OpenAI", "Anthropic", "Grok", "Gemini", "deepfake", "chatbot"], "words": ["fake*", "fraud", "fabricat*", "hallucinat*", "bogus", "scandal", "leak*", "lawsuit", "sues", "sued", "suing", "caught", "secretly", "stole*", "banned", "backlash", "slop", "jobs", "expos*", "hack*", "apologi*", "audit*"]},
+      {"about": "Things going viral: trends, challenges and internet drama people make reels about", "words": ["viral", "tiktok*", "reels", "trend", "challenge", "meme*", "internet reacts", "fans react", "drama", "feud", "called out", "backlash", "controvers*"]},
+      {"about": "Cheating, fraud and cover-ups being uncovered", "words": ["fraud", "cover-up", "whistleblower*", "exposed", "exposes", "retract*", "faked", "scam*"]},
+      {"about": "Big releases people are hyped about", "words": ["trailer", "release date", "first look", "box office", "record-breaking"]}
+    ],
+    "less": [
+      {"about": "Rankings and filler lists", "words": ["ranked", "best * of all time", "things you", "reasons why", "quiz", "horoscope*", "zodiac"]},
+      {"about": "Shopping, deals and product reviews", "words": ["deal", "deals", "discount*", "% off", "save $*", "on sale", "gift guide", "best *s to buy", "shopping"]},
+      {"about": "Niche programming posts", "words": ["show hn", "tell hn", "compiler", "kernel", "vim", "emacs", "haskell", "rust crate"]}
+    ]
+  },
   "sources": [
+    {"name": "Google News Viral", "topic": "viral", "url": "https://news.google.com/rss/search?q=(TikTok+OR+Instagram+OR+reels)+(viral+OR+trend+OR+trending)+when:7d&hl=en-US&gl=US&ceid=US:en", "max": 100},
+    {"name": "Google News Trends", "topic": "viral", "url": "https://news.google.com/rss/search?q=%22going+viral%22+OR+%22viral+trend%22+OR+%22TikTok+trend%22+when:7d&hl=en-US&gl=US&ceid=US:en", "max": 100},
+    {"name": "LADbible", "topic": "viral", "url": "https://www.ladbible.com/index.rss", "weight": 0.7},
+    {"name": "UNILAD", "topic": "viral", "url": "https://www.unilad.com/index.rss", "weight": 0.7},
     {"name": "Know Your Meme", "topic": "memes", "url": "https://knowyourmeme.com/newsfeed.rss"},
     {"name": "Daily Dot", "topic": "memes", "url": "https://www.dailydot.com/feed/"},
     {"name": "Lemmy memes", "topic": "memes", "url": "https://lemmy.world/feeds/c/memes.xml?sort=TopDay"},
@@ -38,6 +58,14 @@
     {"name": "BBC Entertainment", "topic": "culture", "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"},
     {"name": "TMZ", "topic": "culture", "url": "https://www.tmz.com/rss.xml"},
     {"name": "Rolling Stone Culture", "topic": "culture", "url": "https://www.rollingstone.com/culture/feed/"},
+    {"name": "Hacker News", "topic": "ai", "url": "https://hnrss.org/frontpage?points=100", "weight": 0.5},
+    {"name": "TechCrunch AI", "topic": "ai", "url": "https://techcrunch.com/category/artificial-intelligence/feed/"},
+    {"name": "OpenAI", "topic": "ai", "url": "https://openai.com/news/rss.xml"},
+    {"name": "Simon Willison", "topic": "ai", "url": "https://simonwillison.net/atom/everything/", "weight": 0.5},
+    {"name": "Lobsters", "topic": "ai", "url": "https://lobste.rs/rss", "weight": 0.25},
+    {"name": "GitHub Blog", "topic": "ai", "url": "https://github.blog/feed/", "weight": 0.4},
+    {"name": "Google News AI", "topic": "ai", "url": "https://news.google.com/rss/search?q=AI+(fake+OR+scandal+OR+lawsuit+OR+leaked+OR+study+OR+backlash+OR+viral+OR+banned+OR+fraud)+when:7d&hl=en-US&gl=US&ceid=US:en", "max": 100},
+    {"name": "Futurism", "topic": "ai", "url": "https://futurism.com/feed"},
     {"name": "BBC World", "topic": "politics", "url": "https://feeds.bbci.co.uk/news/world/rss.xml"},
     {"name": "NPR Politics", "topic": "politics", "url": "https://feeds.npr.org/1014/rss.xml"},
     {"name": "The Guardian World", "topic": "politics", "url": "https://www.theguardian.com/world/rss"},
@@ -50,12 +78,6 @@
     {"name": "ObservAlgérie", "topic": "algeria", "url": "https://observalgerie.com/feed/"},
     {"name": "Echorouk", "topic": "algeria", "url": "https://www.echoroukonline.com/feed"},
     {"name": "El Khabar", "topic": "algeria", "url": "https://www.elkhabar.com/feed"},
-    {"name": "Hacker News", "topic": "ai", "url": "https://hnrss.org/frontpage?points=100"},
-    {"name": "TechCrunch AI", "topic": "ai", "url": "https://techcrunch.com/category/artificial-intelligence/feed/"},
-    {"name": "OpenAI", "topic": "ai", "url": "https://openai.com/news/rss.xml"},
-    {"name": "Simon Willison", "topic": "ai", "url": "https://simonwillison.net/atom/everything/"},
-    {"name": "Lobsters", "topic": "ai", "url": "https://lobste.rs/rss"},
-    {"name": "GitHub Blog", "topic": "ai", "url": "https://github.blog/feed/"},
     {"name": "The Verge", "topic": "tech", "url": "https://www.theverge.com/rss/index.xml"},
     {"name": "Ars Technica", "topic": "tech", "url": "https://feeds.arstechnica.com/arstechnica/index"},
     {"name": "Wired", "topic": "tech", "url": "https://www.wired.com/feed/rss"},
@@ -94,6 +116,10 @@
     {"name": "ScienceDaily", "topic": "science", "url": "https://www.sciencedaily.com/rss/top.xml"},
     {"name": "Space.com", "topic": "science", "url": "https://www.space.com/feeds/all"},
     {"name": "Phys.org", "topic": "science", "url": "https://phys.org/rss-feed/breaking/"},
-    {"name": "Live Science", "topic": "science", "url": "https://www.livescience.com/feeds/all"}
+    {"name": "Live Science", "topic": "science", "url": "https://www.livescience.com/feeds/all"},
+    {"name": "Nature", "topic": "science", "url": "https://www.nature.com/nature.rss", "max": 75},
+    {"name": "Science", "topic": "science", "url": "https://www.science.org/rss/news_current.xml"},
+    {"name": "Retraction Watch", "topic": "science", "url": "https://retractionwatch.com/feed/"},
+    {"name": "STAT", "topic": "science", "url": "https://www.statnews.com/feed/"}
   ]
 }
