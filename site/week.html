@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>This week – News Radar</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="week.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">News Radar</a>
+  <nav><a href="index.html">Summary</a><a href="week.html" aria-current="page">This week</a><a href="browse.html">Browse</a></nav>
+  <span id="updated" class="updated" role="status">Loading…</span>
+</header>
+<main class="home">
+  <section class="lead" aria-labelledby="lead-h">
+    <h1 id="lead-h">What people talked about this week</h1>
+    <p id="range" class="range"></p>
+    <p id="overview" class="overview"></p>
+    <ol id="top" class="top-list"></ol>
+  </section>
+  <aside class="trends" aria-labelledby="tr-h"><h2 id="tr-h">Trending longest</h2><div id="week-trends"></div></aside>
+  <div id="topics" class="topics"></div>
+</main>
+</body>
+</html>

@@ -67,6 +67,80 @@ function showUpdated(data) {
   $("updated").classList.toggle("warn", stale);
 }
 
+// One entry per event, however many outlets ran it.
+function stories(items) {
+  const groups = new Map(), images = new Map();
+  for (const i of [...items].sort((a, b) => b.hot - a.hot)) {
+    if (i.image) images.set(i.story, [...(images.get(i.story) || []), i.image]);
+    // Ranked by its hottest report, but shown using one that has a picture and a blurb.
+    const shown = groups.get(i.story);
+    const full = (x) => Boolean(x.image && x.summary);
+    if (!shown || (!full(shown) && full(i))) groups.set(i.story, i);
+  }
+  return [...groups.values()].map((i) => ({ ...i, images: images.get(i.story) }));
+}
+function meta(i) {
+  const others = i.coverage - 1;
+  return el("p", { className: "meta" }, `${i.source} · ${ago(i.published)}`,
+    others ? el("span", { className: "cover" }, ` · +${others} more outlet${others > 1 ? "s" : ""}`) : "");
+}
+function weekMeta(i) {
+  const parts = [];
+  if (i.coverage > 1) parts.push(`${i.coverage} outlets`);
+  if (i.days > 1) parts.push(`over ${i.days} days`);
+  return el("p", { className: "meta" }, i.source, parts.length ? el("span", { className: "cover" }, " · " + parts.join(" ")) : "");
+}
+const topicNames = (data) => Object.fromEntries(data.topics.map((t) => [t.id, t.name]));
+
+// The top stories in order, with at most `max` from any one topic until those run out.
+function varied(list, count, max) {
+  const per = {};
+  const first = list.filter((i) => (per[i.topic] = (per[i.topic] || 0) + 1) <= max);
+  return [...new Set([...first, ...list])].slice(0, count);
+}
+
+function picture(item, className) {
+  if (!item.image) return null;
+  const img = el("img", { src: item.image, alt: "", loading: "lazy", className });
+  // Some sites block their pictures elsewhere; try another outlet's before giving up.
+  const others = (item.images || []).filter((src) => src !== item.image);
+  img.addEventListener("error", () => { others.length ? img.src = others.shift() : img.remove(); });
+  return img;
+}
+function card(item, names, info, blurb = true) {
+  return el("li", {}, picture(item, "photo"), el("p", { className: "tag t-" + item.topic }, names[item.topic]),
+    storyLink(item), blurb && item.summary ? el("p", { className: "blurb", dir: "auto" }, item.summary) : "", info);
+}
+function topicRow(item, big, info) {
+  const text = el("div", { className: "text" }, storyLink(item),
+    big && item.summary ? el("p", { className: "blurb", dir: "auto" }, item.summary) : "", info);
+  return el("li", { className: big ? "big" : "" }, ...(big ? [picture(item, "photo"), text] : [text, picture(item, "thumb")]));
+}
+
+// A paragraph stitched from the top headlines, for when there is no AI-written one.
+function digest(list, names, opener, trend) {
+  const link = (i) => {
+    const a = storyLink(i);
+    a.className = "";
+    a.textContent = i.title.replace(/^\[[^\]]*\]\s*/, "").replace(/[.\s]+$/, "");
+    return a;
+  };
+  const out = [];
+  list.forEach((i, n) => {
+    if (n) out.push(el("strong", {}, i.topic === list[n - 1].topic ? "Also" : names[i.topic]), ": ");
+    else out.push(el("strong", {}, opener), ": ");
+    const end = /[?!…]['’”"]?$/.test(i.title) ? " " : ". ";
+    out.push(link(i), n === 0 && i.coverage > 1 ? `, covered by ${i.coverage} outlets. ` : end);
+  });
+  const tags = trend ? trend.items.slice(0, 3) : [];
+  if (tags.length) {
+    out.push(el("strong", {}, "Trending on X"), ": ");
+    tags.forEach((t, n) => out.push(n ? ", " : "", outLink(t.url, t.title)));
+    out.push(".");
+  }
+  return out;
+}
+
 // Loads now, then checks for newer stories every 5 minutes and when you return to the tab.
 function start(render) {
   let data = null, last = 0;

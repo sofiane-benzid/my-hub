@@ -30,8 +30,6 @@ function matches() {
 
 function row(i) {
   const names = Object.fromEntries(data.topics.map((t) => [t.id, t.name]));
-  const pic = i.image ? el("img", { src: i.image, alt: "", loading: "lazy" }) : null;
-  if (pic) pic.addEventListener("error", () => pic.remove());
   const save = el("button", { type: "button", className: "save" });
   const label = () => {
     save.textContent = saved.has(i.id) ? "Saved" : "Save";
@@ -44,7 +42,7 @@ function row(i) {
     i.summary ? el("p", { className: "blurb", dir: "auto" }, i.summary) : "",
     el("p", { className: "meta" }, el("span", { className: "tag t-" + i.topic }, names[i.topic] || i.topic),
       `${i.source} · ${ago(i.published)}`,
-      i.coverage > 1 ? el("span", { className: "cover" }, ` · ${i.coverage} outlets`) : "", save)), pic);
+      i.coverage > 1 ? el("span", { className: "cover" }, ` · ${i.coverage} outlets`) : "", save)), picture(i, "thumb"));
 }
 
 function chips(box, options, key) {

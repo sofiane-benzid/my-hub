@@ -7,6 +7,7 @@ import math
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -18,7 +19,9 @@ from pathlib import Path
 import feedparser
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "site" / "data" / "news.json"
+DATA = ROOT / "site" / "data"
+OUT = DATA / "news.json"
+MAX_PREVIEWS = 80  # article pages opened per run to find a missing picture
 USER_AGENT = "news-radar/1.0 (personal RSS reader)"
 MAX_BYTES = 8_000_000
 STOP = set(
@@ -30,9 +33,9 @@ STOP = set(
 )
 
 
-def fetch(url):
+def fetch(url, timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=25) as res:
+    with urllib.request.urlopen(req, timeout=timeout) as res:
         body = res.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:
         raise ValueError("response too large")
@@ -43,6 +46,7 @@ def clean(text, limit=240):
     text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text or "")
     text = html.unescape(re.sub(r"<[^>]+>", " ", text))
     text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s*The post .{0,300}? appeared first on .*$", "", text)
     if len(text) <= limit:
         return text
     return text[:limit].rsplit(" ", 1)[0].rstrip(",.;: ") + "…"
@@ -90,7 +94,7 @@ def parse_feed(body, source, now):
             "id": hashlib.sha1(url.encode()).hexdigest()[:12],
             "title": title, "url": url, "source": source["name"], "topic": source["topic"],
             "published": min(when, now).isoformat(timespec="seconds"),
-            "summary": summary, "image": find_image(e),
+            "summary": summary, "image": re.sub(r"^http:", "https:", find_image(e)),
         })
     return sorted(items, key=lambda i: i["published"], reverse=True)
 
@@ -184,6 +188,9 @@ def merge(old, fresh, sources, now, keep_days):
         seen = by_id.get(i["id"])
         if seen:
             i["published"] = min(seen["published"], i["published"])
+            i["image"] = i["image"] or seen.get("image", "")
+            if seen.get("looked"):
+                i["looked"] = 1
         by_id[i["id"]] = i
     cutoff = (now - timedelta(days=keep_days)).isoformat(timespec="seconds")
     kept = {}
@@ -195,25 +202,69 @@ def merge(old, fresh, sources, now, keep_days):
     return sorted(kept.values(), key=lambda i: i["published"], reverse=True)
 
 
-def previous():
+def preview_image(url):
+    """The picture an article offers for link previews."""
+    page = fetch(url, timeout=8)[:400_000].decode("utf-8", "replace")
+    for tag in re.findall(r"<meta\b[^>]*>", page, re.I):
+        if re.search(r"""(property|name)=["']?(og:image|twitter:image)["'\s>]""", tag, re.I):
+            m = re.search(r"""content=["']([^"']+)""", tag, re.I)
+            found = web_url(html.unescape(m.group(1))) if m else ""
+            if found:
+                return re.sub(r"^http:", "https:", found)
+    return ""
+
+
+def add_missing_images(items, topics):
+    """Looks up pictures for the top stories that came without one. Each page is tried once."""
+    pictured = {i["story"] for i in items if i["image"]}
+    ranked = sorted(items, key=lambda i: i["hot"], reverse=True)
+    wanted = []
+    for t in topics:
+        top, seen = [], set()
+        for i in ranked:
+            if i["topic"] == t["id"] and i["story"] not in seen:
+                seen.add(i["story"])
+                top.append(i)
+        wanted += [i for i in top[:12] if i["story"] not in pictured and not i.get("looked")
+                   and not i["source"].startswith("Google News")]
+    wanted = wanted[:MAX_PREVIEWS]
+
+    def look(item):
+        item["looked"] = 1
+        try:
+            item["image"] = preview_image(item["url"])
+        except Exception:  # plenty of sites refuse; the story just stays without a picture
+            pass
+
+    with ThreadPoolExecutor(12) as pool:
+        list(pool.map(look, wanted))
+    print(f"found {sum(bool(i['image']) for i in wanted)} of {len(wanted)} missing pictures")
+
+
+def previous(name):
     """Last published data: the live site when running on GitHub, else the local file."""
-    url = os.environ.get("PREVIOUS_URL")
-    try:
-        if url:
-            return json.loads(fetch(url))
-        return json.loads(OUT.read_text("utf-8")) if OUT.exists() else {}
-    except urllib.error.HTTPError as e:
-        if e.code != 404:
-            print(f"warning: could not load earlier stories: {e}")
-    except (OSError, ValueError) as e:
-        print(f"warning: could not load earlier stories: {e}")
-    return {}
+    base = os.environ.get("PREVIOUS_URL")
+    if not base:
+        path = DATA / name
+        return json.loads(path.read_text("utf-8")) if path.exists() else {}
+    for attempt in range(3):
+        try:
+            return json.loads(fetch(f"{base}/{name}?t={int(time.time())}"))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:  # first run
+                return {}
+            error = e
+        except (OSError, ValueError) as e:
+            error = e
+        time.sleep(3 * (attempt + 1))
+    # Publishing now would wipe the week's history, so leave the site as it is until the next run.
+    sys.exit(f"Could not load earlier {name}: {error}")
 
 
 def main():
     cfg = json.loads((ROOT / "config.json").read_text("utf-8"))
     now = datetime.now(timezone.utc)
-    old = previous()
+    old, archive = previous("news.json"), previous("archive.json")
     status, fresh, trends = [], [], []
 
     def feed_job(s):
@@ -249,14 +300,20 @@ def main():
     items = [i for i in items if not any(w in i["title"].lower() for w in cfg["skip_titles_with"])]
     group_stories(items)
     score_items(items, now)
+    add_missing_images(items, cfg["topics"])
     from briefing import get_briefing
+    from week import rank_week, update_archive
+    archive = update_archive(archive, items, trends, cfg["sources"], now)
+    week = rank_week(archive, cfg["topics"], now)
     data = {
         "generated": now.isoformat(timespec="seconds"), "topics": cfg["topics"],
         "subreddits": cfg["subreddits"], "status": status, "trends": trends,
-        "briefing": get_briefing(cfg, items, old.get("briefing"), now), "items": items,
+        "briefing": get_briefing(cfg, items, week, old.get("briefing"), now),
+        "week": week, "items": items,
     }
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    DATA.mkdir(parents=True, exist_ok=True)
+    for path, content in ((OUT, data), (DATA / "archive.json", archive)):
+        path.write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")), "utf-8")
     good = sum(s["ok"] for s in status)
     print(f"{len(items)} stories; {good}/{len(status)} sources ok; "
           f"AI briefing: {'yes' if data['briefing'] else 'no'}")

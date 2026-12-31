@@ -3,6 +3,7 @@
 A personal news page. GitHub Actions collects stories twice an hour and publishes them with GitHub Pages.
 
 - **Summary** (`index.html`): the biggest stories, what's trending on X, Google and Bluesky, and each topic at a glance.
+- **This week** (`week.html`): what several outlets kept covering over the past 7 days, and what trended longest.
 - **Browse** (`browse.html`): every story, with search, sorting, filters and saving. Each one opens the original.
 
 ## Change what it collects

@@ -8,6 +8,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "collector"))
 import briefing
 import collect
+import week
 
 NOW = datetime(2026, 12, 31, 12, tzinfo=timezone.utc)
 SRC = {"name": "A", "topic": "games", "url": "x"}
@@ -67,22 +68,50 @@ class CollectTests(unittest.TestCase):
         due = {"written": (NOW - timedelta(hours=7)).isoformat()}
         with mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test"}), \
                 mock.patch.object(briefing, "write_briefing", side_effect=RuntimeError) as write:
-            self.assertIs(briefing.get_briefing(cfg, [], recent, NOW), recent)
+            self.assertIs(briefing.get_briefing(cfg, [], {}, recent, NOW), recent)
             write.assert_not_called()
-            self.assertIs(briefing.get_briefing(cfg, [], due, NOW), due)
+            self.assertIs(briefing.get_briefing(cfg, [], {}, due, NOW), due)
             write.assert_called_once()
 
     def test_briefing_request_and_reply(self):
         reply = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(
-            type="text", text='{"overview": "o", "topics": [{"id": "games", "summary": "s"}, {"id": "zz", "summary": "?"}]}')])
+            type="text", text='{"overview": "o", "week": "w", "topics": [{"id": "games", "summary": "s"}, {"id": "zz", "summary": "?"}]}')])
         ai = {"model": "m", "effort": "low"}
         with mock.patch("anthropic.Anthropic") as client:
             client.return_value.beta.messages.create.return_value = reply
-            got = briefing.write_briefing(ai, [{"id": "games"}], [], NOW)
+            got = briefing.write_briefing(ai, [{"id": "games"}], [], {"stories": []}, NOW)
             self.assertEqual((got["overview"], got["topics"]), ("o", {"games": "s"}))
             reply.stop_reason = "refusal"
             with self.assertRaises(RuntimeError):
-                briefing.write_briefing(ai, [{"id": "games"}], [], NOW)
+                briefing.write_briefing(ai, [{"id": "games"}], [], {"stories": []}, NOW)
+
+    def test_preview_image(self):
+        page = b"""<meta content='http://e.com/a.jpg?x=1&amp;y=2' property='og:image'>"""
+        with mock.patch.object(collect, "fetch", return_value=page):
+            self.assertEqual(collect.preview_image("https://e.com"), "https://e.com/a.jpg?x=1&y=2")
+
+    def test_week_remembers_stories_and_counts_trend_hours_once(self):
+        sources = [{"name": n, "topic": "games"} for n in "AB"]
+        items = [item("Nintendo delays Zelda remake to spring", "A", 30),
+                 item("Zelda remake delayed, Nintendo confirms", "B", 1), item("Lonely story", "A")]
+        collect.group_stories(items)
+        collect.score_items(items, NOW)
+        trends = [{"network": "x", "place": "US", "items": [{"title": "T", "url": "https://e.com"}]}]
+        archive = week.update_archive({}, items, trends, sources, NOW)
+        for later in (timedelta(minutes=30), timedelta(days=5)):  # the feeds have since moved on
+            archive = week.update_archive(archive, [], trends, sources, NOW + later)
+        got = week.rank_week(archive, [{"id": "games"}], NOW + timedelta(days=5))
+        self.assertEqual([(s["coverage"], s["days"]) for s in got["stories"]], [(2, 2)])
+        self.assertEqual(got["trends"][0]["items"][0]["hours"], 2)
+        gone = week.update_archive(archive, [], [], sources, NOW + timedelta(days=13))
+        self.assertEqual((gone["items"], gone["trends"]), ([], {}))
+
+    def test_failed_history_download_stops_the_run(self):
+        with mock.patch.dict("os.environ", {"PREVIOUS_URL": "https://e.com"}), \
+                mock.patch.object(collect.time, "sleep"), \
+                mock.patch.object(collect, "fetch", side_effect=OSError):
+            with self.assertRaises(SystemExit):
+                collect.previous("archive.json")
 
 
 if __name__ == "__main__":

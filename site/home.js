@@ -1,23 +1,6 @@
 "use strict";
 let news;
 
-// One entry per event, however many outlets ran it.
-function stories(items) {
-  const groups = new Map();
-  for (const i of [...items].sort((a, b) => b.hot - a.hot)) {
-    // Ranked by its hottest report, but shown using one that has a picture and a blurb.
-    const shown = groups.get(i.story);
-    const full = (x) => Boolean(x.image && x.summary);
-    if (!shown || (!full(shown) && full(i))) groups.set(i.story, i);
-  }
-  return [...groups.values()];
-}
-function meta(i) {
-  const others = i.coverage - 1;
-  return el("p", { className: "meta" }, `${i.source} · ${ago(i.published)}`,
-    others ? el("span", { className: "cover" }, ` · +${others} more outlet${others > 1 ? "s" : ""}`) : "");
-}
-
 function topicPrefs() {
   const hidden = new Set(store.get("hiddenTopics", []));
   const order = store.get("topicOrder", []);
@@ -55,35 +38,36 @@ function renderTrends() {
 
 function render() {
   const { hidden, list } = topicPrefs();
-  const items = news.items.filter(notMuted()).filter((i) => !hidden.has(i.topic));
-  const all = stories(items);
+  const visible = (i) => !hidden.has(i.topic);
+  const all = stories(news.items.filter(notMuted()).filter(visible));
   // Lead with the biggest story several outlets ran in each topic, so one busy topic can't take over.
   // Then fill up to nine with other widely covered stories, and the hottest of the rest if needed.
   const wide = all.filter((i) => i.coverage > 1);
   const best = list.map((t) => wide.find((i) => i.topic === t.id)).filter(Boolean).sort((a, b) => b.hot - a.hot);
   const lead = [...new Set([...best, ...wide, ...all])].slice(0, 9);
-  const names = Object.fromEntries(news.topics.map((t) => [t.id, t.name]));
+  const names = topicNames(news);
 
   const b = news.briefing;
-  $("overview").hidden = !b;
-  if (b) $("overview").textContent = b.overview;
-  $("top").replaceChildren(...lead.map((i, n) => {
-    const pic = n === 0 && i.image ? el("img", { src: i.image, alt: "", className: "hero" }) : null;
-    if (pic) pic.addEventListener("error", () => pic.remove());
-    return el("li", {}, pic, el("p", { className: "tag t-" + i.topic }, names[i.topic]),
-      storyLink(i), i.summary ? el("p", { className: "blurb", dir: "auto" }, i.summary) : "", meta(i));
-  }));
+  const onX = news.trends.find((t) => t.network === "x");
+  $("overview").replaceChildren(...(b ? [b.overview] : digest(lead, names, "The biggest story right now", onX)));
+  $("top").replaceChildren(...lead.map((i) => card(i, names, meta(i))));
+
+  const week = varied(news.week.stories.filter(notMuted()).filter(visible), 4, 1);
+  $("week").hidden = !week.length;
+  $("week-top").replaceChildren(...week.map((i) => card(i, names, weekMeta(i), false)));
   renderTrends();
 
   const used = new Set(lead.map((i) => i.id));
   $("topics").replaceChildren(...list.filter((t) => !hidden.has(t.id)).map((t) => {
     const picks = all.filter((i) => i.topic === t.id && !used.has(i.id)).slice(0, 5);
+    // Open with a story that has a picture when one of the top five does.
+    const first = picks.findIndex((i) => i.image);
+    if (first > 0) picks.unshift(...picks.splice(first, 1));
     const summary = b?.topics[t.id];
     return el("section", { className: "topic t-" + t.id },
       el("h2", {}, el("a", { href: "browse.html?topic=" + t.id }, t.name)),
       summary ? el("p", { className: "summary" }, summary) : "",
-      picks.length ? el("ul", {}, ...picks.map((i, n) => el("li", {}, storyLink(i),
-        !summary && n === 0 && i.summary ? el("p", { className: "blurb", dir: "auto" }, i.summary) : "", meta(i))))
+      picks.length ? el("ul", {}, ...picks.map((i, n) => topicRow(i, n === 0, meta(i))))
         : el("p", { className: "meta" }, "Nothing new right now."),
       el("a", { className: "all", href: "browse.html?topic=" + t.id }, "Browse all"));
   }));
