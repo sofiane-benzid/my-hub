@@ -3,14 +3,14 @@
   --bg: #f3f6f8; --panel: #fff; --ink: #14212e; --soft: #566676; --line: #d5dde4; --link: #14212e;
   --accent: #17324d; --on-accent: #fff; --mark: #a85b00;
   --memes: #b0226f; --culture: #7a3fc0; --politics: #1f5fae; --anime: #c2371f; --games: #177245; --movies: #8a5a00;
-  --viral: #c2185b; --algeria: #00703c; --ai: #4a4fc4; --tech: #0b7285; --money: #4d6b12; --music: #b3401a; --kpop: #a62ba0; --sports: #b02a37; --science: #0f6fb8;
+  --viral: #c2185b; --algeria: #00703c; --ai: #4a4fc4; --tech: #0b7285; --money: #4d6b12; --music: #b3401a; --sports: #b02a37; --science: #0f6fb8;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0f171f; --panel: #18232e; --ink: #e8eef3; --soft: #9dacb9; --line: #2c3a47; --link: #e8eef3;
     --accent: #ffb02e; --on-accent: #14212e; --mark: #ffb95a;
     --memes: #ff86c0; --culture: #c3a0ff; --politics: #82b8ff; --anime: #ff947f; --games: #6bd49b; --movies: #ecbd62;
-    --viral: #ff7aa8; --algeria: #5fd39a; --ai: #a9adff; --tech: #66cfe0; --money: #b4d46a; --music: #ffa27d; --kpop: #f294ec; --sports: #ff929c; --science: #7cc4ff;
+    --viral: #ff7aa8; --algeria: #5fd39a; --ai: #a9adff; --tech: #66cfe0; --money: #b4d46a; --music: #ffa27d; --sports: #ff929c; --science: #7cc4ff;
   }
 }
 * { box-sizing: border-box; }
@@ -52,7 +52,6 @@ button:disabled { opacity: .35; cursor: default; }
 .t-tech { --c: var(--tech); }
 .t-money { --c: var(--money); }
 .t-music { --c: var(--music); }
-.t-kpop { --c: var(--kpop); }
 .t-sports { --c: var(--sports); }
 .t-science { --c: var(--science); }
 .tag { color: var(--c, var(--soft)); }

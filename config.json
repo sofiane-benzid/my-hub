@@ -16,11 +16,10 @@
     {"id": "anime", "name": "Anime"},
     {"id": "movies", "name": "Movies & TV"},
     {"id": "music", "name": "Music"},
-    {"id": "kpop", "name": "K-pop"},
     {"id": "sports", "name": "Sports"},
     {"id": "science", "name": "Science"}
   ],
-  "subreddits": ["memes", "OutOfTheLoop", "popculturechat", "entertainment", "news", "worldnews", "politics", "algeria", "technology", "artificial", "programming", "stocks", "business", "anime", "gaming", "Games", "movies", "television", "Music", "kpop", "sports", "science"],
+  "subreddits": ["memes", "OutOfTheLoop", "popculturechat", "entertainment", "news", "worldnews", "politics", "algeria", "technology", "artificial", "programming", "stocks", "business", "anime", "gaming", "Games", "movies", "television", "Music", "sports", "science"],
   "x_trends": [
     {"name": "United States", "region": "united-states"},
     {"name": "Worldwide", "region": ""},
@@ -107,8 +106,6 @@
     {"name": "Billboard", "topic": "music", "url": "https://www.billboard.com/feed/"},
     {"name": "Rolling Stone Music", "topic": "music", "url": "https://www.rollingstone.com/music/feed/"},
     {"name": "Stereogum", "topic": "music", "url": "https://www.stereogum.com/feed/"},
-    {"name": "Soompi", "topic": "kpop", "url": "https://www.soompi.com/feed"},
-    {"name": "Koreaboo", "topic": "kpop", "url": "https://www.koreaboo.com/feed/"},
     {"name": "CBS Sports", "topic": "sports", "url": "https://www.cbssports.com/rss/headlines/"},
     {"name": "BBC Sport", "topic": "sports", "url": "https://feeds.bbci.co.uk/sport/rss.xml"},
     {"name": "Sky Sports", "topic": "sports", "url": "https://www.skysports.com/rss/12040"},
