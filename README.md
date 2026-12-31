@@ -1,6 +1,8 @@
 # My Hub
 
-A personal hub. GitHub Actions collects everything twice an hour and publishes it with GitHub Pages.
+A personal hub. GitHub Actions collects everything about twice an hour and publishes it with GitHub Pages.
+Because GitHub's schedule is unreliable, each refresh also starts the next one after the wait set on the
+`refresh-timer` environment (Settings > Environments). To stop it, disable **Refresh hub** on the Actions page.
 
 - **Home** (`index.html`): a few highlights from each tab.
 - **News** (`news.html`): the biggest stories, what's trending on X, Google and Bluesky, and each topic at a glance.

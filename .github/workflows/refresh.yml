@@ -10,11 +10,11 @@ permissions:
   pages: write
   id-token: write
   actions: write   # only for the keep-alive step
-concurrency:
-  group: refresh
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    concurrency:
+      group: refresh
     timeout-minutes: 10
     environment:
       name: github-pages
@@ -46,8 +46,27 @@ jobs:
         id: deploy
       - name: Keep the schedule alive
         # GitHub pauses schedules after 60 quiet days; re-enabling is meant to reset that clock.
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'push'
         continue-on-error: true
         run: gh workflow enable refresh.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+  next:
+    # GitHub's schedule can go hours without starting, so each run also starts the next one.
+    # The refresh-timer environment holds this job back (its wait timer is in the repository settings)
+    # without using a machine. A newer run cancels the older timer, so there is only ever one.
+    # To stop the refreshes, disable this workflow on the Actions page.
+    needs: refresh
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: refresh-timer
+    concurrency:
+      group: next-refresh
+      cancel-in-progress: true
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run refresh.yml --repo "$GITHUB_REPOSITORY" --ref main
         env:
           GH_TOKEN: ${{ github.token }}
