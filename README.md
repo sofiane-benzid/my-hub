@@ -1,13 +1,19 @@
-# News Radar
+# My Hub
 
-A personal news page. GitHub Actions collects stories twice an hour and publishes them with GitHub Pages.
+A personal hub. GitHub Actions collects everything twice an hour and publishes it with GitHub Pages.
 
-- **Summary** (`index.html`): the biggest stories, what's trending on X, Google and Bluesky, and each topic at a glance.
-- **This week** (`week.html`): what several outlets kept covering over the past 7 days, and what trended longest.
+- **Home** (`index.html`): a few highlights from each tab.
+- **News** (`news.html`): the biggest stories, what's trending on X, Google and Bluesky, and each topic at a glance.
+  - **This week** (`week.html`): what several outlets kept covering over the past 7 days, and what trended longest.
+  - **Browse** (`browse.html`): every story, with search, sorting, filters and saving. Each one opens the original.
 - **AI projects** (`projects.html`): things people built with AI, from Show HN, GitHub, Hugging Face, Product Hunt and DEV.
-- **Browse** (`browse.html`): every story, with search, sorting, filters and saving. Each one opens the original.
 
-## Change what it collects
+## Add a tab
+
+Make its page (copy `projects.html` for the header), list it in `TABS` in `site/common.js`, and give it a section on Home.
+If it needs collected data, have `collector/collect.py` write a JSON file into `site/data`.
+
+## Change the news it collects
 
 Edit `config.json` and push. Any site with an RSS feed works:
 
@@ -17,7 +23,7 @@ Edit `config.json` and push. Any site with an RSS feed works:
 
 Topic order, hidden topics, muted words and subreddits can also be changed with **Customize** on the page. Those are saved per browser.
 
-## Teach it your taste
+## Teach it your taste in news
 
 **On the page:** press **More** or **Less** on any story. Similar ones move up or down in that browser.
 

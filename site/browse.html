@@ -6,17 +6,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>Browse – News Radar</title>
+<title>Browse – My Hub</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="common.js" defer></script>
 <script src="browse.js" defer></script>
 </head>
-<body>
+<body data-page="browse.html">
 <header class="top">
-  <a class="brand" href="index.html">News Radar</a>
-  <nav><a href="index.html">Summary</a><a href="week.html">This week</a><a href="projects.html">AI projects</a><a href="browse.html" aria-current="page">Browse</a></nav>
+  <a class="brand" href="index.html">My Hub</a>
+  <nav id="tabs" aria-label="Tabs"></nav>
   <span id="updated" class="updated" role="status">Loading…</span>
+  <nav id="pages" class="pages" aria-label="News pages"></nav>
 </header>
 <main class="browse">
   <h1 class="sr">Browse all stories</h1>

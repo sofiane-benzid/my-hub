@@ -203,6 +203,23 @@ function buildCard(item, full) {
       full ? save : "", voteButtons(item)));
 }
 
+function topicPrefs(data) {
+  const hidden = new Set(store.get("hiddenTopics", []));
+  const order = store.get("topicOrder", []);
+  const rank = (t) => { const n = order.indexOf(t.id); return n < 0 ? 99 : n; };
+  return { hidden, list: [...data.topics].sort((a, b) => rank(a) - rank(b)) };
+}
+// Lead with the biggest story several outlets ran in each topic, so one busy topic can't take over.
+// Then fill up to nine with other widely covered stories, and the hottest of the rest if needed.
+function leadStories(data) {
+  const { hidden, list } = topicPrefs(data);
+  const visible = (i) => !hidden.has(i.topic);
+  const all = stories(personalize(data.items.filter(notMuted()).filter(visible).filter(disliked())));
+  const wide = all.filter((i) => i.coverage > 1);
+  const best = list.map((t) => wide.find((i) => i.topic === t.id)).filter(Boolean).sort((a, b) => b.hot - a.hot);
+  return { hidden, list, visible, all, lead: [...new Set([...best, ...wide, ...all])].slice(0, 9) };
+}
+
 // A paragraph stitched from the top headlines, for when there is no AI-written one.
 function digest(list, names, opener, trend) {
   const link = (i) => {
@@ -227,6 +244,27 @@ function digest(list, names, opener, trend) {
   return out;
 }
 
+// The hub's tabs. To add one, make its page and list it here.
+const TABS = [
+  { name: "Home", href: "index.html" },
+  { name: "News", href: "news.html", pages: [["Summary", "news.html"], ["This week", "week.html"], ["Browse", "browse.html"]] },
+  { name: "AI projects", href: "projects.html" },
+];
+function drawTabs() {
+  const here = document.body.dataset.page;
+  const link = (name, href, current) => {
+    const a = el("a", { href }, name);
+    if (current) a.setAttribute("aria-current", href === here ? "page" : "true");
+    return a;
+  };
+  for (const tab of TABS) {
+    const open = tab.href === here || !!tab.pages?.some(([, href]) => href === here);
+    $("tabs").append(link(tab.name, tab.href, open));
+    if (open && tab.pages) $("pages").append(...tab.pages.map(([name, href]) => link(name, href, href === here)));
+  }
+}
+drawTabs();
+
 // Loads now, then checks for newer stories every 5 minutes and when you return to the tab.
 function start(render, url = "data/news.json") {
   let data = null, last = 0;
@@ -241,7 +279,7 @@ function start(render, url = "data/news.json") {
       if (changed) render(data);
     } catch (e) {
       console.error(e);
-      if (!data) { $("updated").textContent = "Couldn’t load the news. Reload to try again."; return; }
+      if (!data) { $("updated").textContent = "Couldn’t load the latest. Reload to try again."; return; }
     }
     showUpdated(data);
   }

@@ -6,51 +6,29 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>News Radar</title>
+<title>My Hub</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="common.js" defer></script>
 <script src="home.js" defer></script>
 </head>
-<body>
+<body data-page="index.html">
 <header class="top">
-  <a class="brand" href="index.html">News Radar</a>
-  <nav><a href="index.html" aria-current="page">Summary</a><a href="week.html">This week</a><a href="projects.html">AI projects</a><a href="browse.html">Browse</a></nav>
+  <a class="brand" href="index.html">My Hub</a>
+  <nav id="tabs" aria-label="Tabs"></nav>
   <span id="updated" class="updated" role="status">Loading…</span>
-  <button id="customize" type="button">Customize</button>
 </header>
-<main id="home" class="home">
-  <section class="lead" aria-labelledby="lead-h">
-    <h1 id="lead-h">What everyone’s talking about</h1>
-    <p id="overview" class="overview"></p>
-    <ol id="top" class="top-list"></ol>
+<main class="hub">
+  <h1 id="today"></h1>
+  <section aria-labelledby="news-h">
+    <div class="results-head"><h2 id="news-h">News</h2><a href="news.html">Open News</a></div>
+    <ol id="top" class="hub-news"></ol>
+    <div id="trending" class="hub-trends" hidden><h3>Trending on X</h3><div id="trend-chips" class="chips"></div></div>
   </section>
-  <aside id="trends" class="trends" aria-label="Trending now"></aside>
-  <section id="builds" class="week" aria-labelledby="builds-h" hidden>
-    <div class="results-head"><h2 id="builds-h">Cool things people built with AI</h2><a href="projects.html">See all projects</a></div>
-    <ul id="builds-top" class="grid"></ul>
+  <section aria-labelledby="builds-h">
+    <div class="results-head"><h2 id="builds-h">AI projects</h2><a href="projects.html">Open AI projects</a></div>
+    <ul id="builds" class="grid"></ul>
   </section>
-  <section id="week" class="week" aria-labelledby="week-h" hidden>
-    <div class="results-head"><h2 id="week-h">This week so far</h2><a href="week.html">See the whole week</a></div>
-    <ol id="week-top" class="week-list"></ol>
-  </section>
-  <div id="topics" class="topics"></div>
 </main>
-<dialog id="settings" aria-labelledby="set-h">
-  <form method="dialog">
-    <h2 id="set-h">Customize</h2>
-    <h3>Your taste</h3>
-    <p id="taste-count" class="hint" role="status"></p>
-    <div class="row"><button type="button" id="taste-copy">Copy my taste</button><button type="button" id="taste-forget">Forget it</button></div>
-    <h3>Topics on your summary</h3>
-    <ul id="set-topics" class="set-topics"></ul>
-    <label>Hide stories containing <span class="hint">comma-separated words</span>
-      <input id="set-mute" autocomplete="off" placeholder="spoiler, crypto"></label>
-    <label>Your subreddits <span class="hint">comma-separated</span>
-      <textarea id="set-subs" rows="3" spellcheck="false"></textarea></label>
-    <p class="hint">Saved in this browser only.</p>
-    <div class="row"><button type="button" id="set-reset">Reset</button><button class="primary">Done</button></div>
-  </form>
-</dialog>
 </body>
 </html>

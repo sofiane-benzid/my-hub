@@ -6,16 +6,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>AI projects – News Radar</title>
+<title>AI projects – My Hub</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="common.js" defer></script>
 <script src="projects.js" defer></script>
 </head>
-<body>
+<body data-page="projects.html">
 <header class="top">
-  <a class="brand" href="index.html">News Radar</a>
-  <nav><a href="index.html">Summary</a><a href="week.html">This week</a><a href="projects.html" aria-current="page">AI projects</a><a href="browse.html">Browse</a></nav>
+  <a class="brand" href="index.html">My Hub</a>
+  <nav id="tabs" aria-label="Tabs"></nav>
   <span id="updated" class="updated" role="status">Loading…</span>
 </header>
 <main class="projects">

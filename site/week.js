@@ -11,7 +11,7 @@ function renderWeek(data) {
   const date = (d) => new Date(d).toLocaleDateString(undefined, { month: "long", day: "numeric" });
   const partial = Date.now() - new Date(week.since) < 6.5 * 86400e3;
   $("range").textContent = partial
-    ? `Still filling up. News Radar started remembering stories on ${date(week.since)}.`
+    ? `Still filling up. This page started remembering stories on ${date(week.since)}.`
     : `${date(week.since)} to ${date(data.generated)}`;
 
   $("overview").replaceChildren(...(data.briefing?.week ? [data.briefing.week]

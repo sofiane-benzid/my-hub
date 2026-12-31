@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "site" / "data"
 OUT = DATA / "news.json"
 MAX_PREVIEWS = 80  # article pages opened per run to find a missing picture
-USER_AGENT = "news-radar/1.0 (personal RSS reader)"
+USER_AGENT = "my-hub/1.0 (personal RSS reader)"
 MAX_BYTES = 8_000_000
 STOP = set(
     "a an and are as at be been but by for from has have he her here his how i in into is it its "

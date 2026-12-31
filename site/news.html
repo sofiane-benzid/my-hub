@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>News – My Hub</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="news.js" defer></script>
+</head>
+<body data-page="news.html">
+<header class="top">
+  <a class="brand" href="index.html">My Hub</a>
+  <nav id="tabs" aria-label="Tabs"></nav>
+  <span id="updated" class="updated" role="status">Loading…</span>
+  <button id="customize" type="button">Customize</button>
+  <nav id="pages" class="pages" aria-label="News pages"></nav>
+</header>
+<main id="home" class="home">
+  <section class="lead" aria-labelledby="lead-h">
+    <h1 id="lead-h">What everyone’s talking about</h1>
+    <p id="overview" class="overview"></p>
+    <ol id="top" class="top-list"></ol>
+  </section>
+  <aside id="trends" class="trends" aria-label="Trending now"></aside>
+  <section id="week" class="week" aria-labelledby="week-h" hidden>
+    <div class="results-head"><h2 id="week-h">This week so far</h2><a href="week.html">See the whole week</a></div>
+    <ol id="week-top" class="week-list"></ol>
+  </section>
+  <div id="topics" class="topics"></div>
+</main>
+<dialog id="settings" aria-labelledby="set-h">
+  <form method="dialog">
+    <h2 id="set-h">Customize</h2>
+    <h3>Your taste</h3>
+    <p id="taste-count" class="hint" role="status"></p>
+    <div class="row"><button type="button" id="taste-copy">Copy my taste</button><button type="button" id="taste-forget">Forget it</button></div>
+    <h3>Topics on your summary</h3>
+    <ul id="set-topics" class="set-topics"></ul>
+    <label>Hide stories containing <span class="hint">comma-separated words</span>
+      <input id="set-mute" autocomplete="off" placeholder="spoiler, crypto"></label>
+    <label>Your subreddits <span class="hint">comma-separated</span>
+      <textarea id="set-subs" rows="3" spellcheck="false"></textarea></label>
+    <p class="hint">Saved in this browser only.</p>
+    <div class="row"><button type="button" id="set-reset">Reset</button><button class="primary">Done</button></div>
+  </form>
+</dialog>
+</body>
+</html>
