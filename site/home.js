@@ -1,0 +1,124 @@
+"use strict";
+let news;
+
+// One entry per event, however many outlets ran it.
+function stories(items) {
+  const groups = new Map();
+  for (const i of [...items].sort((a, b) => b.hot - a.hot)) {
+    if (!groups.has(i.story)) groups.set(i.story, i);
+  }
+  return [...groups.values()];
+}
+function meta(i) {
+  const others = i.coverage - 1;
+  return el("p", { className: "meta" }, `${i.source} · ${ago(i.published)}`,
+    others ? el("span", { className: "cover" }, ` · +${others} more outlet${others > 1 ? "s" : ""}`) : "");
+}
+
+function topicPrefs() {
+  const hidden = new Set(store.get("hiddenTopics", []));
+  const order = store.get("topicOrder", []);
+  const rank = (t) => { const n = order.indexOf(t.id); return n < 0 ? 99 : n; };
+  return { hidden, list: [...news.topics].sort((a, b) => rank(a) - rank(b)) };
+}
+
+function renderTrends() {
+  const box = $("trends");
+  box.replaceChildren(el("h2", {}, "Trending now"));
+  const names = { x: "X (Twitter)", google: "Google searches", bluesky: "Bluesky" };
+  for (const [key, name] of Object.entries(names)) {
+    const list = news.trends[key];
+    if (!list) continue;
+    box.append(el("section", { className: "trend" }, el("h3", {}, name),
+      el("ol", {}, ...list.slice(0, 8).map((t) => el("li", {}, outLink(t.url, t.title),
+        t.note ? el("span", { className: "note" }, t.note) : "")))));
+  }
+  const subs = store.get("subreddits", news.subreddits);
+  if (subs.length) {
+    box.append(el("section", { className: "trend" }, el("h3", {}, "Reddit, today’s top posts"),
+      el("div", { className: "chips" }, ...subs.map((s) =>
+        outLink(`https://www.reddit.com/r/${encodeURIComponent(s)}/top/?t=day`, "r/" + s, { className: "chip" })))));
+  }
+}
+
+function render() {
+  const { hidden, list } = topicPrefs();
+  const items = news.items.filter(notMuted()).filter((i) => !hidden.has(i.topic));
+  const all = stories(items);
+  // Lead with each topic's biggest story, so one busy topic can't take over; then fill up to seven.
+  const best = list.map((t) => all.find((i) => i.topic === t.id)).filter(Boolean).sort((a, b) => b.hot - a.hot);
+  const lead = [...new Set([...best, ...all])].slice(0, 7);
+  const names = Object.fromEntries(news.topics.map((t) => [t.id, t.name]));
+
+  const b = news.briefing;
+  $("overview").hidden = !b;
+  if (b) $("overview").textContent = b.overview;
+  $("top").replaceChildren(...lead.map((i, n) => {
+    const pic = n === 0 && i.image ? el("img", { src: i.image, alt: "", className: "hero" }) : null;
+    if (pic) pic.addEventListener("error", () => pic.remove());
+    return el("li", {}, pic, el("p", { className: "tag t-" + i.topic }, names[i.topic]),
+      storyLink(i), i.summary ? el("p", { className: "blurb" }, i.summary) : "", meta(i));
+  }));
+  renderTrends();
+
+  const used = new Set(lead.map((i) => i.id));
+  $("topics").replaceChildren(...list.filter((t) => !hidden.has(t.id)).map((t) => {
+    const picks = all.filter((i) => i.topic === t.id && !used.has(i.id)).slice(0, 5);
+    const summary = b?.topics[t.id];
+    return el("section", { className: "topic t-" + t.id },
+      el("h2", {}, el("a", { href: "browse.html?topic=" + t.id }, t.name)),
+      summary ? el("p", { className: "summary" }, summary) : "",
+      picks.length ? el("ul", {}, ...picks.map((i, n) => el("li", {}, storyLink(i),
+        !summary && n === 0 && i.summary ? el("p", { className: "blurb" }, i.summary) : "", meta(i))))
+        : el("p", { className: "meta" }, "Nothing new right now."),
+      el("a", { className: "all", href: "browse.html?topic=" + t.id }, "Browse all"));
+  }));
+}
+
+const words = (text) => [...new Set(text.split(/[,\n]/).map((s) => s.trim()).filter(Boolean))];
+
+function renderSettings() {
+  const { hidden, list } = topicPrefs();
+  const move = (from, to) => {
+    const ids = list.map((t) => t.id);
+    ids.splice(to, 0, ids.splice(from, 1)[0]);
+    store.set("topicOrder", ids);
+    renderSettings();
+    const row = $("set-topics").children[to].querySelectorAll("button");
+    (to < from ? [row[0], row[1]] : [row[1], row[0]]).find((x) => !x.disabled).focus();
+    render();
+  };
+  $("set-topics").replaceChildren(...list.map((t, n) => {
+    const box = el("input", { type: "checkbox", checked: !hidden.has(t.id) });
+    box.addEventListener("change", () => {
+      box.checked ? hidden.delete(t.id) : hidden.add(t.id);
+      store.set("hiddenTopics", [...hidden]);
+      render();
+    });
+    const up = el("button", { type: "button", disabled: n === 0, "aria-label": `Move ${t.name} up` }, "↑");
+    const down = el("button", { type: "button", disabled: n === list.length - 1, "aria-label": `Move ${t.name} down` }, "↓");
+    up.addEventListener("click", () => move(n, n - 1));
+    down.addEventListener("click", () => move(n, n + 1));
+    return el("li", {}, el("label", {}, box, t.name), up, down);
+  }));
+  $("set-mute").value = store.get("mute", []).join(", ");
+  $("set-subs").value = store.get("subreddits", news.subreddits).join(", ");
+}
+
+$("customize").addEventListener("click", () => {
+  if (!news) return;
+  renderSettings();
+  $("settings").showModal();
+});
+$("set-mute").addEventListener("change", (e) => { store.set("mute", words(e.target.value.toLowerCase())); render(); });
+$("set-subs").addEventListener("change", (e) => {
+  store.set("subreddits", words(e.target.value).map((s) => s.replace(/^\/?r\//i, "")).filter((s) => /^\w+$/.test(s)));
+  render();
+});
+$("set-reset").addEventListener("click", () => {
+  for (const k of ["hiddenTopics", "topicOrder", "mute", "subreddits"]) store.set(k, null);
+  renderSettings();
+  render();
+});
+
+start((data) => { news = data; render(); });

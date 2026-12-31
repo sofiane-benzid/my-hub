@@ -1,0 +1,50 @@
+name: Refresh news
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # twice an hour
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write   # only for the keep-alive step
+concurrency:
+  group: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - run: python -m unittest discover tests
+      - uses: actions/configure-pages@v6
+        id: pages
+      - name: Collect news
+        run: python collector/collect.py
+        env:
+          PREVIOUS_URL: ${{ steps.pages.outputs.base_url }}/data/news.json
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deploy
+      - name: Keep the schedule alive
+        # GitHub pauses schedules after 60 quiet days; re-enabling is meant to reset that clock.
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh workflow enable refresh.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

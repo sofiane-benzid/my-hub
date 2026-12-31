@@ -1,0 +1,258 @@
+"""Collect news into site/data/news.json. Run: python collector/collect.py"""
+import calendar
+import hashlib
+import html
+import json
+import math
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import feedparser
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "site" / "data" / "news.json"
+USER_AGENT = "news-radar/1.0 (personal RSS reader)"
+MAX_BYTES = 8_000_000
+STOP = set(
+    "a an and are as at be been but by for from has have he her here his how i in into is it its "
+    "just like more most new not now of on or our out over says say she so than that the their them "
+    "they this to up was we what when where which who why will with you your after about all best "
+    "first get gets one years later times ranked remains greatest line favorite officially could can season episode trailer review news report 2026 2027".split()
+)
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=25) as res:
+        body = res.read(MAX_BYTES + 1)
+    if len(body) > MAX_BYTES:
+        raise ValueError("response too large")
+    return body
+
+
+def clean(text, limit=240):
+    text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text or "")
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",.;: ") + "…"
+
+
+def web_url(url):
+    url = (url or "").strip()
+    return url if re.match(r"https?://[^/\s]", url) else ""
+
+
+def find_image(entry):
+    media = list(entry.get("media_content", [])) + list(entry.get("media_thumbnail", []))
+    media.sort(key=lambda m: int(m["width"]) if str(m.get("width", "")).isdigit() else 0, reverse=True)
+    for m in media:
+        if web_url(m.get("url")) and not str(m.get("type", "")).startswith(("video", "audio")):
+            # BBC feeds only list a tiny size; the same picture exists larger.
+            return re.sub(r"(ichef\.bbci\.co\.uk/.*?/standard)/240/", r"\1/976/", m["url"])
+    for link in entry.get("enclosures", []):
+        if str(link.get("type", "")).startswith("image") and web_url(link.get("href")):
+            return link["href"]
+    body = entry.get("summary", "") + "".join(c.get("value", "") for c in entry.get("content", []))
+    m = re.search(r'<img[^>]+src=["\'](https?://[^"\']+)', body)
+    return html.unescape(m.group(1)) if m else ""
+
+
+def parse_feed(body, source, now):
+    parsed = feedparser.parse(body)
+    if not parsed.entries:
+        raise ValueError("no stories in feed")
+    items = []
+    for e in parsed.entries:
+        url, title = web_url(e.get("link")), clean(e.get("title"), 300)
+        if not url or not title:
+            continue
+        summary = clean(e.get("summary"))
+        if source["name"].startswith("Lemmy"):
+            # Lemmy links straight to the picture; its comments link is the actual post.
+            url, summary = web_url(e.get("comments")) or url, ""
+        stamp = e.get("published_parsed") or e.get("updated_parsed")
+        when = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc) if stamp else now
+        items.append({
+            "id": hashlib.sha1(url.encode()).hexdigest()[:12],
+            "title": title, "url": url, "source": source["name"], "topic": source["topic"],
+            "published": min(when, now).isoformat(timespec="seconds"),
+            "summary": summary, "image": find_image(e),
+        })
+    return items
+
+
+def x_trends(region):
+    page = fetch(f"https://trends24.in/{region}/").decode("utf-8", "replace")
+    block = re.search(r"<ol class=[\"']?trend-card__list[\"']?>(.*?)</ol>", page, re.S)
+    out = []
+    for li in re.findall(r"<li\b.*?</li>", block.group(1) if block else "", re.S):
+        name = re.search(r"<a [^>]*>(.*?)</a>", li, re.S)
+        count = re.search(r"tweet-count[^>]*>([^<]*)<", li)
+        if name:
+            title = clean(name.group(1), 100)
+            note = f"{count.group(1)} posts" if count and count.group(1).strip() else ""
+            out.append({"title": title, "note": note,
+                        "url": "https://x.com/search?q=" + urllib.parse.quote(title)})
+    if not out:
+        raise ValueError("no trends found on page")
+    return out[:20]
+
+
+def google_trends(country):
+    parsed = feedparser.parse(fetch(f"https://trends.google.com/trending/rss?geo={country}"))
+    out = []
+    for e in parsed.entries:
+        title = clean(e.get("title"), 100)
+        traffic = e.get("ht_approx_traffic", "")
+        out.append({
+            "title": title, "note": f"{traffic} searches" if traffic else "",
+            "url": web_url(e.get("ht_news_item_url"))
+            or "https://www.google.com/search?q=" + urllib.parse.quote(title),
+        })
+    if not out:
+        raise ValueError("no trends in feed")
+    volume = lambda t: int(re.sub(r"\D", "", t["note"]) or 0)
+    return sorted(out, key=volume, reverse=True)[:15]
+
+
+def bluesky_trends():
+    data = json.loads(fetch("https://public.api.bsky.app/xrpc/app.bsky.unspecced.getTrends?limit=15"))
+    out = [{"title": clean(t.get("displayName"), 100), "note": clean(t.get("description"), 160),
+            "url": "https://bsky.app" + t["link"]}
+           for t in data["trends"] if str(t.get("link", "")).startswith("/")]
+    if not out:
+        raise ValueError("no trends returned")
+    return out
+
+
+def tokens(title):
+    words = re.findall(r"[^\W_]+", re.sub(r"['’]s\b", "", title.lower()))
+    return {w for w in words if w not in STOP and len(w) > 1}
+
+
+def group_stories(items, threshold=0.42):
+    """Give items about the same event the same 'story' id, by weighted title overlap."""
+    bags = {i["id"]: tokens(i["title"]) for i in items}
+    df = Counter(w for bag in bags.values() for w in bag)
+    n = len(items) + 50  # the padding keeps weights sensible when there are few stories
+    weight = {w: math.log(n / c) ** 2 for w, c in df.items()}
+    norm = {k: math.sqrt(sum(weight[w] for w in bag)) or 1 for k, bag in bags.items()}
+    seeds = []
+    for item in sorted(items, key=lambda i: i["published"]):
+        bag, when = bags[item["id"]], datetime.fromisoformat(item["published"])
+        best, best_score = None, threshold
+        for seed, seed_when in seeds:
+            shared = bag & bags[seed]
+            if len(shared) < 2 or when - seed_when > timedelta(hours=60):
+                continue
+            score = sum(weight[w] for w in shared) / (norm[item["id"]] * norm[seed])
+            if score >= best_score:
+                best, best_score = seed, score
+        if best is None:
+            seeds.append((item["id"], when))
+        item["story"] = best or item["id"]
+
+
+def score_items(items, now):
+    outlets = {}
+    for i in items:
+        outlets.setdefault(i["story"], set()).add(i["source"])
+    for i in items:
+        age = max((now - datetime.fromisoformat(i["published"])).total_seconds() / 3600, 0)
+        i["coverage"] = len(outlets[i["story"]])
+        i["hot"] = round((1 + 1.6 * (i["coverage"] - 1)) / (1 + age / 10) ** 1.2, 4)
+
+
+def merge(old, fresh, sources, now, keep_days):
+    """Fresh copies win. Keeps the original date of undated items; drops removed sources."""
+    topics = {s["name"]: s["topic"] for s in sources}
+    by_id = {i["id"]: i for i in old if i.get("source") in topics}
+    for i in fresh:
+        seen = by_id.get(i["id"])
+        if seen:
+            i["published"] = min(seen["published"], i["published"])
+        by_id[i["id"]] = i
+    cutoff = (now - timedelta(days=keep_days)).isoformat(timespec="seconds")
+    kept = {}
+    for i in by_id.values():
+        i["topic"] = topics[i["source"]]
+        key = (i["source"], i["title"].lower())
+        if i["published"] >= cutoff and (key not in kept or kept[key]["published"] < i["published"]):
+            kept[key] = i
+    return sorted(kept.values(), key=lambda i: i["published"], reverse=True)
+
+
+def previous():
+    """Last published data: the live site when running on GitHub, else the local file."""
+    url = os.environ.get("PREVIOUS_URL")
+    try:
+        if url:
+            return json.loads(fetch(url))
+        return json.loads(OUT.read_text("utf-8")) if OUT.exists() else {}
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            print(f"warning: could not load earlier stories: {e}")
+    except (OSError, ValueError) as e:
+        print(f"warning: could not load earlier stories: {e}")
+    return {}
+
+
+def main():
+    cfg = json.loads((ROOT / "config.json").read_text("utf-8"))
+    now = datetime.now(timezone.utc)
+    old = previous()
+    status, fresh, trends = [], [], {}
+
+    def feed_job(s):
+        return parse_feed(fetch(s["url"]), s, now)[: cfg["max_per_source"]]
+
+    jobs = [(s["name"], None, lambda s=s: feed_job(s)) for s in cfg["sources"]]
+    jobs += [
+        ("X trends", "x", lambda: x_trends(cfg["x_trends_region"])),
+        ("Google Trends", "google", lambda: google_trends(cfg["google_trends_country"])),
+        ("Bluesky trends", "bluesky", bluesky_trends),
+    ]
+    with ThreadPoolExecutor(12) as pool:
+        futures = [(name, key, pool.submit(job)) for name, key, job in jobs]
+        for name, key, future in futures:
+            try:
+                result = future.result()
+                if key:
+                    trends[key] = result
+                else:
+                    fresh += result
+                status.append({"name": name, "ok": True, "count": len(result)})
+            except Exception as e:  # one broken site must never stop the others
+                status.append({"name": name, "ok": False, "error": clean(str(e), 120)})
+                print(f"FAILED {name}: {e}")
+    if not fresh:
+        sys.exit("Every news feed failed; keeping the site as it was.")
+
+    items = merge(old.get("items", []), fresh, cfg["sources"], now, cfg["keep_days"])
+    group_stories(items)
+    score_items(items, now)
+    from briefing import get_briefing
+    data = {
+        "generated": now.isoformat(timespec="seconds"), "topics": cfg["topics"],
+        "subreddits": cfg["subreddits"], "status": status, "trends": trends,
+        "briefing": get_briefing(cfg, items, old.get("briefing"), now), "items": items,
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    good = sum(s["ok"] for s in status)
+    print(f"{len(items)} stories; {good}/{len(status)} sources ok; "
+          f"AI briefing: {'yes' if data['briefing'] else 'no'}")
+
+
+if __name__ == "__main__":
+    main()
