@@ -5,7 +5,10 @@ let news;
 function stories(items) {
   const groups = new Map();
   for (const i of [...items].sort((a, b) => b.hot - a.hot)) {
-    if (!groups.has(i.story)) groups.set(i.story, i);
+    // Ranked by its hottest report, but shown using one that has a picture and a blurb.
+    const shown = groups.get(i.story);
+    const full = (x) => Boolean(x.image && x.summary);
+    if (!shown || (!full(shown) && full(i))) groups.set(i.story, i);
   }
   return [...groups.values()];
 }
