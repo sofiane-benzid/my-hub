@@ -29,7 +29,7 @@ function matches() {
 }
 
 function row(i) {
-  const names = Object.fromEntries(data.topics.map((t) => [t.id, t.name]));
+  const names = topicNames(data);
   const save = el("button", { type: "button", className: "save" });
   const label = () => {
     save.textContent = saved.has(i.id) ? "Saved" : "Save";

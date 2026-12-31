@@ -121,7 +121,7 @@ function notMuted() {
 }
 
 function showUpdated(data) {
-  const failed = data.status.filter((s) => !s.ok).map((s) => s.name);
+  const failed = (data.status || []).filter((s) => !s.ok).map((s) => s.name);
   const stale = Date.now() - new Date(data.generated) > 3 * 3600e3;
   $("updated").textContent = `${stale ? "Out of date: last updated" : "Updated"} ${ago(data.generated)}` +
     (failed.length ? ` · ${failed.length} source${failed.length > 1 ? "s" : ""} down` : "");
@@ -155,7 +155,7 @@ function weekMeta(i) {
 }
 const weekStories = (data) => personalize(data.week.stories.filter(notMuted()).filter(disliked()))
   .sort((a, b) => b.hot - a.hot);
-const topicNames = (data) => Object.fromEntries(data.topics.map((t) => [t.id, t.name]));
+const topicNames = (data) => ({ builds: "Built with AI", ...Object.fromEntries(data.topics.map((t) => [t.id, t.name])) });
 
 // The top stories in order, with at most `max` from any one topic until those run out.
 function varied(list, count, max) {
@@ -180,6 +180,27 @@ function topicRow(item, big, info) {
   const text = el("div", { className: "text" }, storyLink(item),
     big && item.summary ? el("p", { className: "blurb", dir: "auto" }, item.summary) : "", info);
   return el("li", { className: big ? "big" : "" }, ...(big ? [picture(item, "photo"), text] : [text, picture(item, "thumb")]));
+}
+
+const BUILD_KINDS = {
+  made: "People’s projects", trending: "Trending on GitHub", try: "Try it now", launch: "New launches", story: "How they did it",
+};
+function buildCard(item, full) {
+  const save = el("button", { type: "button", className: "vote" });
+  const label = () => {
+    save.textContent = saved.has(item.id) ? "Saved" : "Save";
+    save.setAttribute("aria-pressed", saved.has(item.id));
+    save.setAttribute("aria-label", `${save.textContent}: ${item.title}`);
+  };
+  label();
+  save.addEventListener("click", () => { toggleSaved(item); label(); });
+  const by = item.by ? `by ${item.by}` : outlet(item);
+  return el("li", {}, picture(item, "photo"),
+    el("p", { className: "tag t-builds" }, BUILD_KINDS[item.kind], item.solo ? el("span", { className: "solo" }, "Made by one person") : ""),
+    storyLink(item), item.summary ? el("p", { className: "blurb", dir: "auto" }, item.summary) : "",
+    el("p", { className: "meta" }, [by, item.stat, ago(item.published)].filter(Boolean).join(" · "),
+      full && item.talk && item.talk !== item.url ? outLink(item.talk, "Discussion", { className: "videos" }) : "",
+      full ? save : "", voteButtons(item)));
 }
 
 // A paragraph stitched from the top headlines, for when there is no AI-written one.
@@ -207,12 +228,12 @@ function digest(list, names, opener, trend) {
 }
 
 // Loads now, then checks for newer stories every 5 minutes and when you return to the tab.
-function start(render) {
+function start(render, url = "data/news.json") {
   let data = null, last = 0;
   async function load() {
     last = Date.now();
     try {
-      const res = await fetch("data/news.json", { cache: "no-cache" });
+      const res = await fetch(url, { cache: "no-cache" });
       if (!res.ok) throw new Error(res.status);
       const next = await res.json();
       const changed = !data || next.generated !== data.generated;

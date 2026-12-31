@@ -8,6 +8,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "collector"))
 import briefing
 import collect
+import projects
 import week
 
 NOW = datetime(2026, 12, 31, 12, tzinfo=timezone.utc)
@@ -86,9 +87,10 @@ class CollectTests(unittest.TestCase):
                 briefing.write_briefing(ai, [{"id": "games"}], [], {"stories": []}, NOW)
 
     def test_preview_image(self):
-        page = b"""<meta content='http://e.com/a.jpg?x=1&amp;y=2' property='og:image'>"""
+        page = b"""<meta content='http://e.com/a.jpg?x=1&amp;y=2' property='og:image'>
+        <meta name="twitter:description" content="It's here">"""
         with mock.patch.object(collect, "fetch", return_value=page):
-            self.assertEqual(collect.preview_image("https://e.com"), "https://e.com/a.jpg?x=1&y=2")
+            self.assertEqual(collect.link_preview("https://e.com"), ("https://e.com/a.jpg?x=1&y=2", "It's here"))
 
     def test_week_remembers_stories_and_counts_trend_hours_once(self):
         sources = [{"name": n, "topic": "games"} for n in "AB"]
@@ -131,6 +133,25 @@ class CollectTests(unittest.TestCase):
         collect.group_stories(items)
         collect.score_items(items, NOW)
         self.assertEqual(items[0]["coverage"], 1)
+
+    def test_projects_are_screened_and_ranked_within_kind(self):
+        when = NOW.isoformat()
+        items = [projects.make("made", "Show HN", "a", "https://e.com/a", when, 10),
+                 projects.make("made", "Show HN", "b", "https://e.com/b", when, 90),
+                 projects.make("trending", "GitHub", "c", "https://e.com/c", when, 5000)]
+        projects.rank(items, NOW)
+        self.assertEqual([i["hot"] for i in items], [round(1 / 1.12, 4), 1.0, 1.0])
+        for bad in ("codex jailbreak", "firecrawl adapted from a trending project", "GPT\u7834\u7532", "Uncensored edit"):
+            self.assertTrue(projects.UNSAFE.search(bad), bad)
+
+    def test_solo_needs_one_person(self):
+        said = projects.make("made", "Show HN", "I built a game with AI", "https://e.com", "", 1)
+        team = projects.make("made", "Show HN", "Our tool", "https://github.com/acme/tool", "", 1)
+        self.assertTrue(projects.solo(said))
+        with mock.patch.object(projects, "github", return_value=[{"login": "someone"}]):
+            self.assertFalse(projects.solo(team))
+        with mock.patch.object(projects, "github", return_value=[{"login": "Acme"}]):
+            self.assertTrue(projects.solo(team))
 
 
 if __name__ == "__main__":

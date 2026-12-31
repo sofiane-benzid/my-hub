@@ -52,6 +52,13 @@ function render() {
   $("overview").replaceChildren(...(b ? [b.overview] : digest(lead, names, "The biggest story right now", onX)));
   $("top").replaceChildren(...lead.map((i) => card(i, names, meta(i))));
 
+  const builds = personalize(news.builds.filter(notMuted()).filter(disliked())).sort((a, b) => b.hot - a.hot);
+  // One of each kind first, preferring ones with a picture.
+  const kinds = Object.keys(BUILD_KINDS).map((k) => builds.find((i) => i.kind === k && i.image)).filter(Boolean);
+  const picks = [...new Set([...kinds, ...builds.filter((i) => i.image), ...builds])].slice(0, 6);
+  $("builds").hidden = !picks.length;
+  $("builds-top").replaceChildren(...picks.map((i) => buildCard(i, false)));
+
   const week = varied(weekStories(news).filter(visible), 4, 1);
   $("week").hidden = !week.length;
   $("week-top").replaceChildren(...week.map((i) => card(i, names, weekMeta(i), false)));

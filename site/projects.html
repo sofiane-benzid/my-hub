@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>AI projects – News Radar</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="projects.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">News Radar</a>
+  <nav><a href="index.html">Summary</a><a href="week.html">This week</a><a href="projects.html" aria-current="page">AI projects</a><a href="browse.html">Browse</a></nav>
+  <span id="updated" class="updated" role="status">Loading…</span>
+</header>
+<main class="projects">
+  <h1>Cool things people built with AI</h1>
+  <p class="lede">Ideas to borrow, projects to learn from, and demos to try.</p>
+  <div id="kinds" class="chips" role="group" aria-label="Kind of project"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search projects" aria-label="Search projects">
+    <label>Sort <select id="sort"><option value="hot">Best</option><option value="new">Newest</option></select></label>
+    <label class="check"><input id="solo" type="checkbox"> Made by one person</label>
+  </div>
+  <div class="results-head"><span id="count" role="status"></span></div>
+  <ul id="grid" class="grid"></ul>
+  <button id="more" type="button" hidden>Show more</button>
+  <section class="explore"><h2>Keep exploring</h2><div id="explore" class="chips"></div></section>
+  <p class="hint">Popular doesn’t mean safe. Read a project’s page before you install or run anything from it.</p>
+</main>
+</body>
+</html>

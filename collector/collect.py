@@ -249,16 +249,16 @@ def merge(old, fresh, sources, now, keep_days):
     return sorted(kept.values(), key=lambda i: i["published"], reverse=True)
 
 
-def preview_image(url):
-    """The picture an article offers for link previews."""
+def link_preview(url):
+    """The picture and description a page offers for link previews."""
     page = fetch(url, timeout=8)[:400_000].decode("utf-8", "replace")
+    found = {}
     for tag in re.findall(r"<meta\b[^>]*>", page, re.I):
-        if re.search(r"""(property|name)=["']?(og:image|twitter:image)["'\s>]""", tag, re.I):
-            m = re.search(r"""content=["']([^"']+)""", tag, re.I)
-            found = web_url(html.unescape(m.group(1))) if m else ""
-            if found:
-                return re.sub(r"^http:", "https:", found)
-    return ""
+        name = re.search(r"""(?:property|name)=["']?(?:og|twitter):(image|description)["'\s>]""", tag, re.I)
+        value = re.search(r"""content=(?:"([^"]*)"|'([^']*)')""", tag, re.I)
+        if name and value and (value.group(1) or value.group(2)):
+            found.setdefault(name.group(1).lower(), html.unescape(value.group(1) or value.group(2)))
+    return (re.sub(r"^http:", "https:", web_url(found.get("image"))), clean(found.get("description")))
 
 
 def add_missing_images(items, topics):
@@ -279,7 +279,7 @@ def add_missing_images(items, topics):
     def look(item):
         item["looked"] = 1
         try:
-            item["image"] = preview_image(item["url"])
+            item["image"] = link_preview(item["url"])[0]
         except Exception:  # plenty of sites refuse; the story just stays without a picture
             pass
 
@@ -311,7 +311,7 @@ def previous(name):
 def main():
     cfg = json.loads((ROOT / "config.json").read_text("utf-8"))
     now = datetime.now(timezone.utc)
-    old, archive = previous("news.json"), previous("archive.json")
+    old, archive, built = (previous(f"{name}.json") for name in ("news", "archive", "projects"))
     status, fresh, trends = [], [], []
 
     def feed_job(s):
@@ -357,18 +357,21 @@ def main():
     score_items(items, now)
     add_missing_images(items, cfg["topics"])
     from briefing import get_briefing
+    from projects import collect_projects
     from week import rank_week, update_archive
     archive = update_archive(archive, recent, trends, cfg["sources"], now)
     tune(archive["items"], cfg)
     week = rank_week(archive, cfg["topics"], now)
+    built, built_status = collect_projects(cfg, built, now)
+    status += built_status
     data = {
         "generated": now.isoformat(timespec="seconds"), "topics": cfg["topics"],
         "subreddits": cfg["subreddits"], "status": status, "trends": trends,
         "briefing": get_briefing(cfg, items, week, old.get("briefing"), now),
-        "week": week, "items": items,
+        "week": week, "builds": built["items"][:24], "items": items,
     }
     DATA.mkdir(parents=True, exist_ok=True)
-    for path, content in ((OUT, data), (DATA / "archive.json", archive)):
+    for path, content in ((OUT, data), (DATA / "archive.json", archive), (DATA / "projects.json", built)):
         path.write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")), "utf-8")
     good = sum(s["ok"] for s in status)
     print(f"{len(items)} stories; {good}/{len(status)} sources ok; "

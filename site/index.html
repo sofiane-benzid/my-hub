@@ -15,7 +15,7 @@
 <body>
 <header class="top">
   <a class="brand" href="index.html">News Radar</a>
-  <nav><a href="index.html" aria-current="page">Summary</a><a href="week.html">This week</a><a href="browse.html">Browse</a></nav>
+  <nav><a href="index.html" aria-current="page">Summary</a><a href="week.html">This week</a><a href="projects.html">AI projects</a><a href="browse.html">Browse</a></nav>
   <span id="updated" class="updated" role="status">Loading…</span>
   <button id="customize" type="button">Customize</button>
 </header>
@@ -26,6 +26,10 @@
     <ol id="top" class="top-list"></ol>
   </section>
   <aside id="trends" class="trends" aria-label="Trending now"></aside>
+  <section id="builds" class="week" aria-labelledby="builds-h" hidden>
+    <div class="results-head"><h2 id="builds-h">Cool things people built with AI</h2><a href="projects.html">See all projects</a></div>
+    <ul id="builds-top" class="grid"></ul>
+  </section>
   <section id="week" class="week" aria-labelledby="week-h" hidden>
     <div class="results-head"><h2 id="week-h">This week so far</h2><a href="week.html">See the whole week</a></div>
     <ol id="week-top" class="week-list"></ol>
