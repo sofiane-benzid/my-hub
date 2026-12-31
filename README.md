@@ -6,6 +6,8 @@ A personal hub. GitHub Actions collects everything twice an hour and publishes i
 - **News** (`news.html`): the biggest stories, what's trending on X, Google and Bluesky, and each topic at a glance.
   - **This week** (`week.html`): what several outlets kept covering over the past 7 days, and what trended longest.
   - **Browse** (`browse.html`): every story, with search, sorting, filters and saving. Each one opens the original.
+- **Stocks** (`stocks.html`): a watchlist with charts, plus money news. The list is saved per browser. Charts are
+  TradingView widgets loaded by `charts.js`, which also holds the starter list and the names you can type.
 - **AI projects** (`projects.html`): things people built with AI, from Show HN, GitHub, Hugging Face, Product Hunt and DEV.
 
 ## Add a tab

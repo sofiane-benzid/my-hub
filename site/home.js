@@ -1,5 +1,13 @@
 "use strict";
 // Home shows a few highlights from each tab. A new tab gets its own section here and a line in TABS (common.js).
+const drawStocks = () => {
+  const list = watchlist().slice(0, 4);
+  $("stocks").replaceChildren(...(list.length ? list.map((s) => el("li", {}, miniChart(s, store.get("chartRange", "1M"))))
+    : [el("li", { className: "meta" }, "Your watchlist is empty. Add to it on the Stocks tab.")]));
+};
+drawStocks(); // kept out of start(), so new stories don't reload the charts
+darkMode.addEventListener("change", drawStocks);
+
 start((news) => {
   $("today").textContent = new Date().toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" });
   const names = topicNames(news);

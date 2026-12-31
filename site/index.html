@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>My Hub</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="common.js" defer></script>
+<script src="charts.js" defer></script>
 <script src="home.js" defer></script>
 </head>
 <body data-page="index.html">
@@ -24,6 +25,11 @@
     <div class="results-head"><h2 id="news-h">News</h2><a href="news.html">Open News</a></div>
     <ol id="top" class="hub-news"></ol>
     <div id="trending" class="hub-trends" hidden><h3>Trending on X</h3><div id="trend-chips" class="chips"></div></div>
+  </section>
+  <section aria-labelledby="stocks-h">
+    <div class="results-head"><h2 id="stocks-h">Stocks</h2><a href="stocks.html">Open Stocks</a></div>
+    <ul id="stocks" class="stocks"></ul>
+    <p class="hint credit"><a href="https://www.tradingview.com/" rel="noopener noreferrer" target="_blank">Charts by TradingView</a></p>
   </section>
   <section aria-labelledby="builds-h">
     <div class="results-head"><h2 id="builds-h">AI projects</h2><a href="projects.html">Open AI projects</a></div>

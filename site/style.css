@@ -118,6 +118,23 @@ button:disabled { opacity: .35; cursor: default; }
 .hub-trends { margin-top: 24px; }
 .hub-trends h3 { font-size: 1rem; margin-bottom: 10px; }
 .hub .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.projects h2 { font-size: 1.5rem; color: var(--ink); }
+.chart { height: min(560px, 75vh); }
+.frame { position: relative; display: grid; place-items: center; height: 100%; border-radius: 10px; background: var(--panel); clip-path: inset(1px round 10px); } /* the clip hides a white hairline at the frame's edge */
+.frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.stocks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 18px; }
+.stocks li { display: flex; flex-direction: column; justify-content: flex-end; }
+.stocks .mini-symbol-overview { height: 170px; }
+.hub .stocks { margin-top: 14px; }
+.credit { margin-top: 10px; }
+.credit a { color: inherit; }
+.stock-head { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
+.pick { flex: 1; min-width: 0; padding: 2px 0; border: 0; background: none; text-align: start; font-weight: 600; overflow-wrap: anywhere; }
+.pick:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pick[aria-pressed="true"] { color: var(--mark); }
+.money { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); column-gap: 36px; margin: 8px 0 12px; }
+.money li { display: flex; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.money .blurb { display: none; }
 .explore { margin-top: 20px; }
 .explore h2 { font-size: 1.35rem; margin-bottom: 12px; }
 .topics { grid-column: 1; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 40px 32px; }
@@ -163,6 +180,7 @@ dialog input:not([type=checkbox]), textarea { display: block; width: 100%; margi
 .row { display: flex; justify-content: space-between; }
 
 @media (max-width: 860px) {
+  .stocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
   .home { grid-template-columns: minmax(0, 1fr); }
   .home { grid-template-rows: none; }
   .trends { grid-area: auto; order: 2; }

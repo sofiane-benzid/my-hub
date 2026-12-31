@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Stocks – My Hub</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="charts.js" defer></script>
+<script src="stocks.js" defer></script>
+</head>
+<body data-page="stocks.html">
+<header class="top">
+  <a class="brand" href="index.html">My Hub</a>
+  <nav id="tabs" aria-label="Tabs"></nav>
+</header>
+<main class="projects">
+  <h1 id="chart-h">Stocks</h1>
+  <div id="chart" class="chart"></div>
+  <div class="results-head"><h2>Your watchlist</h2>
+    <label>Show <select id="range"><option value="1D">1 day</option><option value="1M">1 month</option>
+      <option value="3M">3 months</option><option value="12M">1 year</option><option value="60M">5 years</option></select></label></div>
+  <form id="add" class="bar">
+    <input id="symbol" list="names" placeholder="Add Nvidia, NVDA, Bitcoin…" aria-label="Add to your watchlist" autocomplete="off" required>
+    <datalist id="names"></datalist>
+    <button class="primary">Add</button>
+    <span id="add-status" class="hint" role="status"></span>
+  </form>
+  <ul id="stocks" class="stocks"></ul>
+  <p id="no-stocks" hidden>Your watchlist is empty. Add something above to follow it here and on Home.</p>
+  <p class="hint">Your list is saved in this browser only, and the first four show on Home. US stocks run about 15 minutes behind.
+    TradingView provides the charts and sees which ones you load. <a class="videos" href="https://www.tradingview.com/" rel="noopener noreferrer" target="_blank">Charts by TradingView</a></p>
+  <section aria-labelledby="money-h">
+    <div class="results-head"><h2 id="money-h">Money news</h2><span id="updated" class="updated" role="status">Loading…</span></div>
+    <ul id="money" class="money"></ul>
+    <a class="all t-money" href="browse.html?topic=money">Browse all</a>
+  </section>
+</main>
+</body>
+</html>
