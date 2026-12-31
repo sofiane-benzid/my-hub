@@ -41,7 +41,7 @@ function row(i) {
   label();
   save.addEventListener("click", () => { toggleSaved(i); label(); });
   return el("li", {}, el("div", { className: "body" }, storyLink(i),
-    i.summary ? el("p", { className: "blurb" }, i.summary) : "",
+    i.summary ? el("p", { className: "blurb", dir: "auto" }, i.summary) : "",
     el("p", { className: "meta" }, el("span", { className: "tag t-" + i.topic }, names[i.topic] || i.topic),
       `${i.source} · ${ago(i.published)}`,
       i.coverage > 1 ? el("span", { className: "cover" }, ` · ${i.coverage} outlets`) : "", save)), pic);

@@ -11,6 +11,8 @@ Edit `config.json` and push. Any site with an RSS feed works:
 
     { "name": "Site name", "topic": "games", "url": "https://example.com/feed" }
 
+`x_trends` and `google_trends` set the countries, and `skip_titles_with` drops stories by words in the title.
+
 Topic order, hidden topics, muted words and subreddits can also be changed with **Customize** on the page. Those are saved per browser.
 
 ## AI-written summaries (optional)

@@ -32,6 +32,12 @@ class CollectTests(unittest.TestCase):
         self.assertEqual([i["title"] for i in got], ["ok"])
         self.assertEqual(got[0]["published"], NOW.isoformat(timespec="seconds"))
 
+    def test_google_news_titles_lose_the_outlet(self):
+        feed = b"""<rss version="2.0"><channel><item><title>Big - news - BBC</title>
+        <link>https://e.com/1</link><description>x</description></item></channel></rss>"""
+        got = collect.parse_feed(feed, {"name": "Google News World", "topic": "politics"}, NOW)
+        self.assertEqual((got[0]["title"], got[0]["summary"]), ("Big - news", ""))
+
     def test_same_story_is_grouped_and_ranked_first(self):
         items = [item("Nintendo delays Zelda remake to spring", "A"),
                  item("Zelda remake delayed, Nintendo confirms", "B"),

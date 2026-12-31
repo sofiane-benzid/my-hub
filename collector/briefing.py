@@ -13,7 +13,8 @@ overview: 2-3 plain sentences on the biggest things across all topics.
 topics: one entry per topic given, using its exact id, with a 2-3 sentence summary naming the \
 specific shows, games, people, memes or events, and briefly explaining any that need context.
 
-Use only what the headlines and blurbs say. Do not guess. Be neutral on politics. No hype, no lists."""
+Use only what the headlines and blurbs say. Do not guess. Be neutral on politics. No hype, no lists. \
+Always write in English, even when headlines are in French or Arabic."""
 
 
 class TopicSummary(BaseModel):
@@ -28,7 +29,7 @@ class Briefing(BaseModel):
     topics: list[TopicSummary]
 
 
-def top_stories(items, topic, limit=14):
+def top_stories(items, topic, limit=8):
     seen, out = set(), []
     for i in sorted((i for i in items if i["topic"] == topic), key=lambda i: -i["hot"]):
         if i["story"] not in seen:

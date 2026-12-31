@@ -27,11 +27,20 @@ function renderTrends() {
   box.replaceChildren(el("h2", {}, "Trending now"));
   const names = { x: "X (Twitter)", google: "Google searches", bluesky: "Bluesky" };
   for (const [key, name] of Object.entries(names)) {
-    const list = news.trends[key];
-    if (!list) continue;
+    const places = news.trends.filter((t) => t.network === key);
+    if (!places.length) continue;
+    const picked = store.get("place:" + key, null);
+    const list = el("ol");
+    const buttons = places.map((p) => el("button", { type: "button", className: "chip" }, p.place));
+    const show = (n) => {
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === n));
+      list.replaceChildren(...places[n].items.slice(0, 8).map((t) => el("li", { dir: "auto" }, outLink(t.url, t.title),
+        t.note ? el("span", { className: "note" }, t.note) : "")));
+    };
+    buttons.forEach((b, i) => b.addEventListener("click", () => { store.set("place:" + key, places[i].place); show(i); }));
+    show(Math.max(0, places.findIndex((t) => t.place === picked)));
     box.append(el("section", { className: "trend" }, el("h3", {}, name),
-      el("ol", {}, ...list.slice(0, 8).map((t) => el("li", {}, outLink(t.url, t.title),
-        t.note ? el("span", { className: "note" }, t.note) : "")))));
+      places.length > 1 ? el("div", { className: "chips places" }, ...buttons) : "", list));
   }
   const subs = store.get("subreddits", news.subreddits);
   if (subs.length) {
@@ -45,9 +54,11 @@ function render() {
   const { hidden, list } = topicPrefs();
   const items = news.items.filter(notMuted()).filter((i) => !hidden.has(i.topic));
   const all = stories(items);
-  // Lead with each topic's biggest story, so one busy topic can't take over; then fill up to seven.
-  const best = list.map((t) => all.find((i) => i.topic === t.id)).filter(Boolean).sort((a, b) => b.hot - a.hot);
-  const lead = [...new Set([...best, ...all])].slice(0, 7);
+  // Lead with the biggest story several outlets ran in each topic, so one busy topic can't take over.
+  // Then fill up to nine with other widely covered stories, and the hottest of the rest if needed.
+  const wide = all.filter((i) => i.coverage > 1);
+  const best = list.map((t) => wide.find((i) => i.topic === t.id)).filter(Boolean).sort((a, b) => b.hot - a.hot);
+  const lead = [...new Set([...best, ...wide, ...all])].slice(0, 9);
   const names = Object.fromEntries(news.topics.map((t) => [t.id, t.name]));
 
   const b = news.briefing;
@@ -57,7 +68,7 @@ function render() {
     const pic = n === 0 && i.image ? el("img", { src: i.image, alt: "", className: "hero" }) : null;
     if (pic) pic.addEventListener("error", () => pic.remove());
     return el("li", {}, pic, el("p", { className: "tag t-" + i.topic }, names[i.topic]),
-      storyLink(i), i.summary ? el("p", { className: "blurb" }, i.summary) : "", meta(i));
+      storyLink(i), i.summary ? el("p", { className: "blurb", dir: "auto" }, i.summary) : "", meta(i));
   }));
   renderTrends();
 
@@ -69,7 +80,7 @@ function render() {
       el("h2", {}, el("a", { href: "browse.html?topic=" + t.id }, t.name)),
       summary ? el("p", { className: "summary" }, summary) : "",
       picks.length ? el("ul", {}, ...picks.map((i, n) => el("li", {}, storyLink(i),
-        !summary && n === 0 && i.summary ? el("p", { className: "blurb" }, i.summary) : "", meta(i))))
+        !summary && n === 0 && i.summary ? el("p", { className: "blurb", dir: "auto" }, i.summary) : "", meta(i))))
         : el("p", { className: "meta" }, "Nothing new right now."),
       el("a", { className: "all", href: "browse.html?topic=" + t.id }, "Browse all"));
   }));

@@ -3,12 +3,14 @@
   --bg: #f3f6f8; --panel: #fff; --ink: #14212e; --soft: #566676; --line: #d5dde4; --link: #14212e;
   --accent: #17324d; --on-accent: #fff; --mark: #a85b00;
   --memes: #b0226f; --culture: #7a3fc0; --politics: #1f5fae; --anime: #c2371f; --games: #177245; --movies: #8a5a00;
+  --algeria: #00703c; --ai: #4a4fc4; --tech: #0b7285; --money: #4d6b12; --music: #b3401a; --kpop: #a62ba0; --sports: #b02a37; --science: #0f6fb8;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0f171f; --panel: #18232e; --ink: #e8eef3; --soft: #9dacb9; --line: #2c3a47; --link: #e8eef3;
     --accent: #ffb02e; --on-accent: #14212e; --mark: #ffb95a;
     --memes: #ff86c0; --culture: #c3a0ff; --politics: #82b8ff; --anime: #ff947f; --games: #6bd49b; --movies: #ecbd62;
+    --algeria: #5fd39a; --ai: #a9adff; --tech: #66cfe0; --money: #b4d46a; --music: #ffa27d; --kpop: #f294ec; --sports: #ff929c; --science: #7cc4ff;
   }
 }
 * { box-sizing: border-box; }
@@ -44,6 +46,14 @@ button:disabled { opacity: .35; cursor: default; }
 .tag { font-size: .84rem; font-weight: 650; }
 .t-memes { --c: var(--memes); } .t-culture { --c: var(--culture); } .t-politics { --c: var(--politics); }
 .t-anime { --c: var(--anime); } .t-games { --c: var(--games); } .t-movies { --c: var(--movies); }
+.t-algeria { --c: var(--algeria); }
+.t-ai { --c: var(--ai); }
+.t-tech { --c: var(--tech); }
+.t-money { --c: var(--money); }
+.t-music { --c: var(--music); }
+.t-kpop { --c: var(--kpop); }
+.t-sports { --c: var(--sports); }
+.t-science { --c: var(--science); }
 .tag { color: var(--c, var(--soft)); }
 
 .home { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; gap: 40px; max-width: 1240px; margin: auto; padding: 16px 24px 64px; }
@@ -62,6 +72,8 @@ button:disabled { opacity: .35; cursor: default; }
 .trend { margin-top: 18px; }
 .trend h3 { font-size: .93rem; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
 .trend li { padding: 4px 0; line-height: 1.35; overflow-wrap: anywhere; }
+.places { gap: 6px; margin: 8px 0 4px; }
+.places .chip { padding: 1px 10px; font-size: .84rem; }
 .trend .note { display: block; }
 
 .topics { grid-column: 1; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 40px 32px; }

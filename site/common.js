@@ -43,7 +43,7 @@ function ago(iso) {
 }
 
 function outLink(url, text, props = {}) {
-  return el("a", { href: /^https?:\/\//.test(url) ? url : "#", target: "_blank", rel: "noopener noreferrer", ...props }, text);
+  return el("a", { dir: "auto", href: /^https?:\/\//.test(url) ? url : "#", target: "_blank", rel: "noopener noreferrer", ...props }, text);
 }
 function storyLink(item) {
   const a = outLink(item.url, item.title, { className: "story" + (read.has(item.id) ? " read" : "") });

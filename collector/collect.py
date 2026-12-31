@@ -25,7 +25,8 @@ STOP = set(
     "a an and are as at be been but by for from has have he her here his how i in into is it its "
     "just like more most new not now of on or our out over says say she so than that the their them "
     "they this to up was we what when where which who why will with you your after about all best "
-    "first get gets one years later times ranked remains greatest line favorite officially could can season episode trailer review news report 2026 2027".split()
+    "first get gets one years later times ranked remains greatest line favorite officially could can season episode trailer review news report 2026 2027 "
+    "la le les un une des du de et en est au aux sur pour par dans avec qui que ce ses son plus".split()
 )
 
 
@@ -80,6 +81,9 @@ def parse_feed(body, source, now):
         if source["name"].startswith("Lemmy"):
             # Lemmy links straight to the picture; its comments link is the actual post.
             url, summary = web_url(e.get("comments")) or url, ""
+        elif source["name"].startswith("Google News"):
+            # Its titles end in " - Outlet" and its blurb is only a list of links.
+            title, summary = title.rsplit(" - ", 1)[0], ""
         stamp = e.get("published_parsed") or e.get("updated_parsed")
         when = datetime.fromtimestamp(calendar.timegm(stamp), timezone.utc) if stamp else now
         items.append({
@@ -88,11 +92,11 @@ def parse_feed(body, source, now):
             "published": min(when, now).isoformat(timespec="seconds"),
             "summary": summary, "image": find_image(e),
         })
-    return items
+    return sorted(items, key=lambda i: i["published"], reverse=True)
 
 
 def x_trends(region):
-    page = fetch(f"https://trends24.in/{region}/").decode("utf-8", "replace")
+    page = fetch(f"https://trends24.in/{region + '/' if region else ''}").decode("utf-8", "replace")
     block = re.search(r"<ol class=[\"']?trend-card__list[\"']?>(.*?)</ol>", page, re.S)
     out = []
     for li in re.findall(r"<li\b.*?</li>", block.group(1) if block else "", re.S):
@@ -147,20 +151,19 @@ def group_stories(items, threshold=0.42):
     n = len(items) + 50  # the padding keeps weights sensible when there are few stories
     weight = {w: math.log(n / c) ** 2 for w, c in df.items()}
     norm = {k: math.sqrt(sum(weight[w] for w in bag)) or 1 for k, bag in bags.items()}
-    seeds = []
+    placed = []
     for item in sorted(items, key=lambda i: i["published"]):
         bag, when = bags[item["id"]], datetime.fromisoformat(item["published"])
         best, best_score = None, threshold
-        for seed, seed_when in seeds:
-            shared = bag & bags[seed]
-            if len(shared) < 2 or when - seed_when > timedelta(hours=60):
+        for other, other_when, story in placed:
+            shared = bag & bags[other]
+            if len(shared) < 2 or when - other_when > timedelta(hours=60):
                 continue
-            score = sum(weight[w] for w in shared) / (norm[item["id"]] * norm[seed])
+            score = sum(weight[w] for w in shared) / (norm[item["id"]] * norm[other])
             if score >= best_score:
-                best, best_score = seed, score
-        if best is None:
-            seeds.append((item["id"], when))
+                best, best_score = story, score
         item["story"] = best or item["id"]
+        placed.append((item["id"], when, item["story"]))
 
 
 def score_items(items, now):
@@ -211,24 +214,28 @@ def main():
     cfg = json.loads((ROOT / "config.json").read_text("utf-8"))
     now = datetime.now(timezone.utc)
     old = previous()
-    status, fresh, trends = [], [], {}
+    status, fresh, trends = [], [], []
 
     def feed_job(s):
         return parse_feed(fetch(s["url"]), s, now)[: cfg["max_per_source"]]
 
     jobs = [(s["name"], None, lambda s=s: feed_job(s)) for s in cfg["sources"]]
     jobs += [
-        ("X trends", "x", lambda: x_trends(cfg["x_trends_region"])),
-        ("Google Trends", "google", lambda: google_trends(cfg["google_trends_country"])),
-        ("Bluesky trends", "bluesky", bluesky_trends),
+        (f"X trends, {p['name']}", ("x", p["name"]), lambda p=p: x_trends(p["region"]))
+        for p in cfg["x_trends"]
     ]
+    jobs += [
+        (f"Google Trends, {p['name']}", ("google", p["name"]), lambda p=p: google_trends(p["country"]))
+        for p in cfg["google_trends"]
+    ]
+    jobs.append(("Bluesky trends", ("bluesky", "Everywhere"), bluesky_trends))
     with ThreadPoolExecutor(12) as pool:
         futures = [(name, key, pool.submit(job)) for name, key, job in jobs]
         for name, key, future in futures:
             try:
                 result = future.result()
                 if key:
-                    trends[key] = result
+                    trends.append({"network": key[0], "place": key[1], "items": result})
                 else:
                     fresh += result
                 status.append({"name": name, "ok": True, "count": len(result)})
@@ -239,6 +246,7 @@ def main():
         sys.exit("Every news feed failed; keeping the site as it was.")
 
     items = merge(old.get("items", []), fresh, cfg["sources"], now, cfg["keep_days"])
+    items = [i for i in items if not any(w in i["title"].lower() for w in cfg["skip_titles_with"])]
     group_stories(items)
     score_items(items, now)
     from briefing import get_briefing
