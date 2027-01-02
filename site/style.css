@@ -179,7 +179,29 @@ dialog input:not([type=checkbox]), textarea { display: block; width: 100%; margi
 .set-topics label { flex: 1; display: flex; gap: 10px; align-items: center; }
 .row { display: flex; justify-content: space-between; }
 
+.agenda { display: grid; gap: 36px; }
+.agenda h2 { margin-bottom: 14px; }
+.soon { color: var(--mark); font-weight: 600; font-size: .84rem; letter-spacing: 0; }
+.agenda h2 .soon { margin-left: 10px; font-size: .93rem; }
+.posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 28px 18px; }
+.posters li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.poster { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; background: var(--panel); margin-bottom: 4px; }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: .84rem; font-weight: 600; }
+.act { margin-top: auto; padding-top: 4px; }
+.act .videos { font-size: .84rem; }
+.follow { padding: 1px 11px; font-size: .84rem; background: transparent; }
+.follow[aria-pressed="true"] { color: var(--mark); border-color: var(--mark); }
+.list .follow { margin-top: 8px; }
+.hub .posters, .hub .list { margin-top: 14px; }
+.hub .posters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
+.empty { color: var(--soft); }
+.projects .hint a { text-decoration: underline; text-underline-offset: 3px; }
+
 @media (max-width: 860px) {
+  .hub .posters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .two { grid-template-columns: minmax(0, 1fr); }
   .stocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
   .home { grid-template-columns: minmax(0, 1fr); }
   .home { grid-template-rows: none; }
@@ -187,6 +209,8 @@ dialog input:not([type=checkbox]), textarea { display: block; width: 100%; margi
   .topics { order: 1; }
 }
 @media (max-width: 560px) {
+  .posters, .hub .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+  #tabs { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
   .top, .home, .browse, .hub, .projects { padding-inline: 16px; }
   .hub-news { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .hub-news li:first-child { grid-row: auto; padding-bottom: 12px; }

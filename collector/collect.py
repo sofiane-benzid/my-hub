@@ -312,7 +312,11 @@ def main():
     cfg = json.loads((ROOT / "config.json").read_text("utf-8"))
     now = datetime.now(timezone.utc)
     old, archive, built = (previous(f"{name}.json") for name in ("news", "archive", "projects"))
+    calendar_before, events_before = previous("releases.json"), previous("events.json")
     status, fresh, trends = [], [], []
+    from upcoming import collect_upcoming, highlights
+    aside = ThreadPoolExecutor(1)  # Wikipedia needs slow, spaced requests, so this runs alongside the news
+    upcoming = aside.submit(collect_upcoming, calendar_before, events_before, now)
 
     def feed_job(s):
         return parse_feed(fetch(s["url"]), s, now)[: s.get("max", cfg["max_per_source"])]
@@ -364,14 +368,19 @@ def main():
     week = rank_week(archive, cfg["topics"], now)
     built, built_status = collect_projects(cfg, built, now)
     status += built_status
+    releases, events = upcoming.result()
+    status += releases["status"] + events["status"]
+    soon_releases, soon_events = highlights(releases, events, now)
     data = {
         "generated": now.isoformat(timespec="seconds"), "topics": cfg["topics"],
         "subreddits": cfg["subreddits"], "status": status, "trends": trends,
         "briefing": get_briefing(cfg, items, week, old.get("briefing"), now),
-        "week": week, "builds": built["items"][:24], "items": items,
+        "week": week, "builds": built["items"][:24],
+        "releases": soon_releases, "events": soon_events, "items": items,
     }
     DATA.mkdir(parents=True, exist_ok=True)
-    for path, content in ((OUT, data), (DATA / "archive.json", archive), (DATA / "projects.json", built)):
+    for path, content in ((OUT, data), (DATA / "archive.json", archive), (DATA / "projects.json", built),
+                          (DATA / "releases.json", releases), (DATA / "events.json", events)):
         path.write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")), "utf-8")
     good = sum(s["ok"] for s in status)
     print(f"{len(items)} stories; {good}/{len(status)} sources ok; "

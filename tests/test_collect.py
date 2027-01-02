@@ -8,7 +8,10 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "collector"))
 import briefing
 import collect
+import events
 import projects
+import releases
+import upcoming
 import week
 
 NOW = datetime(2026, 12, 31, 12, tzinfo=timezone.utc)
@@ -152,6 +155,48 @@ class CollectTests(unittest.TestCase):
             self.assertFalse(projects.solo(team))
         with mock.patch.object(projects, "github", return_value=[{"login": "Acme"}]):
             self.assertTrue(projects.solo(team))
+
+
+class Upcoming(unittest.TestCase):
+    def test_event_dates(self):
+        day = datetime(2027, 1, 2).date()
+        for text, want in (("02 January 2027", ("2027-01-02", "2027-01-02")), ("05 Feb 2027 - 06 Feb 2027", ("2027-02-05", "2027-02-06")),
+                           ("Saturday 24 October 2026 to Wednesday 27 January 2027", ("2026-10-24", "2027-01-27")),
+                           ("16 January, 2027 @2:30pm", ("2027-01-16", "2027-01-16")), ("Thursday 5 November", ("2027-11-05", "2027-11-05")),
+                           ("28 December", ("2026-12-28", "2026-12-28")), ("31 February 2027", None), ("To be announced", None)):
+            self.assertEqual(events.read_dates(text, day), want, text)
+
+    def test_nights_are_joined_and_old_or_cancelled_ones_dropped(self):
+        now = datetime(2027, 1, 5, 12, tzinfo=timezone.utc)
+        night = lambda day, title="Club", **k: events.make("Hall", title, "https://e.com", day, **k)
+        out = events.tidy([night("2027-01-04"), night("2027-01-11"), night("2027-01-18"), night("2027-01-09", "Off", info="Cancelled"),
+                           night("2026-12-01", "Panto", end="2027-01-09"), night("2026-12-01", "Gone", end="2027-01-04")], now)
+        self.assertEqual([(i["title"], i["start"], i["more"]) for i in out],
+                         [("Panto", "2026-12-01", []), ("Club", "2027-01-11", ["2027-01-18"])])
+        again = events.tidy(out, now + timedelta(days=7))  # reusing the last result moves on to the next night
+        self.assertEqual([(i["title"], i["start"], i["more"]) for i in again], [("Club", "2027-01-18", [])])
+
+    def test_tables_with_cells_across_rows(self):
+        rows = releases.Tables('''<table class="wikitable"><tr><th>Opening</th><th>Day</th><th>Title</th></tr>
+            <tr><th rowspan="3" aria-label="January">J A N</th><td rowspan="2"><b>8</b></td><td><a href="/wiki/A">A</a><sup>[1]</sup></td></tr>
+            <tr><td>B</td></tr><tr><td>15</td><td>C</td></tr></table>''').rows
+        self.assertEqual([(r[0]["label"], releases.text(r[1]), releases.text(r[2])) for r in rows[1:]],
+                         [("January", "8", "A"), ("January", "8", "B"), ("January", "15", "C")])
+        self.assertEqual(rows[1][2]["link"], "https://en.wikipedia.org/wiki/A")
+
+    def test_releases_keep_the_first_date_and_drop_past_ones(self):
+        make = lambda title, date, hype: {**releases.make("game", title, date, "", ""), "hype": hype}
+        out = releases.rank([make("A", "2027-03-01", 5), make("A", "2027-02-01", 5), make("B", "2027-02-02", 0),
+                             make("Old", "2026-12-01", 9)], datetime(2027, 1, 2, tzinfo=timezone.utc))
+        self.assertEqual([(i["title"], i["date"], i["rank"], i["big"]) for i in out], [("A", "2027-02-01", 1, True), ("B", "2027-02-02", 2, False)])
+
+    def test_sources_are_reused_for_hours_and_survive_failures(self):
+        now = datetime(2027, 1, 2, tzinfo=timezone.utc)
+        old = {"version": upcoming.VERSION, "read": now.isoformat(), "status": [{"name": "X", "ok": True}], "items": [{"from": "X"}, {"from": "Y"}]}
+        job = mock.Mock(return_value=([], [{"name": "X", "ok": False}, {"name": "Y", "ok": True}]))
+        self.assertEqual(len(upcoming.refresh(old, job, now + timedelta(hours=5))[0]), 2)
+        job.assert_not_called()
+        self.assertEqual(upcoming.refresh(old, job, now + timedelta(hours=7))[0], [{"from": "X"}])
 
 
 if __name__ == "__main__":

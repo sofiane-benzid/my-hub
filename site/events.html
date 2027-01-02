@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Belfast events – My Hub</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="agenda.js" defer></script>
+<script src="events.js" defer></script>
+</head>
+<body data-page="events.html">
+<header class="top">
+  <a class="brand" href="index.html">My Hub</a>
+  <nav id="tabs" aria-label="Tabs"></nav>
+  <span id="updated" class="updated" role="status">Loading…</span>
+</header>
+<main class="projects">
+  <h1>What’s on in Belfast</h1>
+  <p class="lede">Gigs, comedy, theatre, sport and more, straight from the venues.</p>
+  <div id="whens" class="chips" role="group" aria-label="When"></div>
+  <div id="kinds" class="chips" role="group" aria-label="Kind of event"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search events" aria-label="Search events">
+    <label>Venue <select id="venue"><option value="">All venues</option></select></label>
+  </div>
+  <div class="results-head"><span id="count" role="status"></span></div>
+  <div id="days" class="agenda"></div>
+  <button id="more" type="button" hidden>Show more</button>
+  <section class="explore"><h2>More places to look</h2><div id="links" class="chips"></div></section>
+  <p class="hint">Check the venue’s page for times and tickets before you go.</p>
+</main>
+</body>
+</html>

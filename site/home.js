@@ -25,4 +25,16 @@ start((news) => {
   const kinds = Object.keys(BUILD_KINDS).map((k) => builds.find((i) => i.kind === k && i.image)).filter(Boolean);
   $("builds").replaceChildren(...[...new Set([...kinds, ...builds.filter((i) => i.image), ...builds])]
     .slice(0, 4).map((i) => buildCard(i, false)));
+
+  // What you follow comes first, then the biggest new games, movies and anime in turn.
+  const coming = withFollowed(news.releases, (i) => !!i.date).filter((i) => i.kind !== "episode" || follows.has(i.id));
+  const byKind = ["game", "film", "anime"].map((k) => coming.filter((i) => i.kind === k && !follows.has(i.id)).sort((a, b) => a.rank - b.rank));
+  const turns = [0, 1, 2, 3, 4, 5].flatMap((n) => byKind.map((list) => list[n])).filter(Boolean);
+  const picked = [...coming.filter((i) => follows.has(i.id)), ...turns].slice(0, 6);
+  $("releases").replaceChildren(...picked.sort((a, b) => nextDay(a).localeCompare(nextDay(b))).map((i) => releaseCard(i)));
+
+  const on = withFollowed(news.events, (i) => !!i.start), mine = on.filter((i) => follows.has(i.id));
+  const next = on.filter((i) => !follows.has(i.id) && !onNow(i) && i.kind !== "club").sort((a, b) => nextDay(a).localeCompare(nextDay(b)));
+  const shown = [...mine, ...next].slice(0, 6);
+  $("events").replaceChildren(...(shown.length ? shown.map((i) => eventRow(i, true)) : [el("li", { className: "meta" }, "Nothing listed for the next few days.")]));
 });

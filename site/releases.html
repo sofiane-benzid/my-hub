@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Releases – My Hub</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="common.js" defer></script>
+<script src="agenda.js" defer></script>
+<script src="releases.js" defer></script>
+</head>
+<body data-page="releases.html">
+<header class="top">
+  <a class="brand" href="index.html">My Hub</a>
+  <nav id="tabs" aria-label="Tabs"></nav>
+  <span id="updated" class="updated" role="status">Loading…</span>
+</header>
+<main class="projects">
+  <h1>Coming soon</h1>
+  <p class="lede">Games, movies and anime with a confirmed date. Follow the ones you care about.</p>
+  <div id="kinds" class="chips" role="group" aria-label="Kind of release"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search releases" aria-label="Search releases">
+    <label class="check"><input id="every" type="checkbox"> Include lesser-known ones</label>
+  </div>
+  <div class="results-head"><span id="count" role="status"></span></div>
+  <div id="months" class="agenda"></div>
+  <button id="more" type="button" hidden>Show more</button>
+  <p class="hint">Movie dates are for US cinemas and can differ here. Anime times are in your time zone. Dates move, so check before you plan around one.
+    Games and movies come from <a href="https://en.wikipedia.org/wiki/List_of_video_games_released_in_2027" target="_blank" rel="noopener noreferrer">Wikipedia</a>
+    (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>), anime from
+    <a href="https://anilist.co/" target="_blank" rel="noopener noreferrer">AniList</a>.</p>
+</main>
+</body>
+</html>

@@ -248,6 +248,8 @@ function digest(list, names, opener, trend) {
 const TABS = [
   { name: "Home", href: "index.html" },
   { name: "News", href: "news.html", pages: [["Summary", "news.html"], ["This week", "week.html"], ["Browse", "browse.html"]] },
+  { name: "Releases", href: "releases.html" },
+  { name: "Belfast", href: "events.html" },
   { name: "Stocks", href: "stocks.html" },
   { name: "AI projects", href: "projects.html" },
 ];
